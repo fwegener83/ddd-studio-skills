@@ -11,7 +11,8 @@ people.
 | `propose-context-cut` | Reads a Big Picture Event Storming board and proposes two or three alternative cuts into bounded contexts, each boundary backed by heuristics and the cards they rest on. | A Big Picture exists, the cut does not. |
 | `challenge-context-cut` | Challenges an existing cut and context map: language, ownership of rules, dependency cycles, scenarios, mapping patterns. Findings with evidence and alternatives. | Before anything is built on the cut, and whenever it changes. |
 | `check-flow-data` | Reads a flow as a story and checks that its example data can all be true together: identities, times, quantities, invariants, policy conditions, read-model rows. | Before slices become test scenarios, or whenever a flow's examples change. |
-| `implement-vertical-slice` | Takes one Vertical Slice from Studio to tested code: fetch, check, ask what is open, turn every scenario into a test, build, compare, mark as implemented. For every technology. | A slice is ready and its examples are approved. |
+| `setup-implementation` | Agrees once per repository how it is built from Studio, and writes that into the project's `CLAUDE.md`: which workspace, only what people approved, where questions and findings go, when a slice counts as implemented. | Before the first slice is built, or when agents build slices nobody approved. |
+| `implement-vertical-slice` | Takes one Vertical Slice from Studio to tested code: fetch, check, ask what is open, turn every scenario into a test, build, compare, mark as implemented. Stops if people have not approved the scenarios. For every technology. | A slice is ready and its scenarios are approved. |
 | `clear-agent-notes` | Removes the notes that the skills about requirements, cut and flow published, and only those. | Before a demo or a fresh run. |
 
 Two more plugins say how the parts of a slice look in one technology. Install the
@@ -80,19 +81,37 @@ The skills need the DDD Studio MCP server connected in the same session
 
 ## Project conventions
 
-The skills are generic: no project detail in their text. If a project wants
-them to use a fixed workspace, read its written sources, or save reports in
-a certain place, it says so in a "DDD Studio" section of its `CLAUDE.md`,
-for example:
+The skills are generic: no project detail in their text. What a project wants to
+be done in its own way stands in a "DDD Studio" section of its `CLAUDE.md`.
+
+**For building**, run `/ddd-studio:setup-implementation` once. It proposes the section
+and writes it after your yes. That matters more than it looks: a skill works only when
+it is loaded, and an agent that is asked to "build the checkout" may never load one.
+`CLAUDE.md` is read in every session. The default is strict: a slice whose GWT scenarios
+nobody has approved is not built. If you want it otherwise, the exception stands there
+with a name and a date.
+
+**For modelling**, add lines such as these:
 
 ```markdown
-## DDD Studio
-- Workspace: "My Project", id `…`
 - Sources: `requirements/brief.md`, decisions in `requirements/clarifications.md`
-- Implementation status: only in this workspace. Mark a slice as implemented when its
-  tests pass, with the pull request as reference.
 - Reports from challenge-context-cut go to `docs/reviews/<label>-context-cut.md`
 ```
+
+## How the skills get better
+
+1. **While building**, an agent changes no skill. It records what misled it as a
+   finding in its own project, at the place `setup-implementation` agreed on.
+2. **After the run**, the findings are sorted in this repository: skill, DDD Studio,
+   framework, or only that project. The skill `improve-skills` in `.claude/skills` does
+   that. It is for maintainers and is not installed with the plugins.
+3. **Before a change is released**, a fresh agent builds the same slice again with the
+   changed skill. What was not tested, the pull request says.
+
+You use the skills and something misled you? Open an
+[issue](https://github.com/fwegener83/ddd-studio-skills/issues) with the skill, its
+version, what happened and what would have helped. Leave out what is private in your
+project.
 
 ## Examples
 
@@ -107,9 +126,16 @@ for example:
 21 slices of one model twice, with Axon and with OpenCQRS. They were tested
 by fresh agents that got only the skills, one saved slice and a project in which that
 slice was missing. The tests of the original code then passed on theirs, unchanged. What
-the agents criticised was corrected afterwards, and not tested again. The
-example in the skills resembles that slice, and both projects had other slices to copy
-from, so an empty project is not tested. `derive-requirements` was tried on the small
+the agents criticised was corrected afterwards.
+
+`setup-implementation` and the rule about approval were tried in an empty Axon project
+with a model whose slices were partly approved: an agent set the project up; one stopped at
+an urgent request for a slice without approval; one recorded an exception that a user had
+decided; one chose an approved command and built it. After the skills had been changed from
+their findings, fresh agents repeated the stop and the build. Not tried: OpenCQRS in an empty
+project, marks and notes written to DDD Studio, and whether a session loads the skill
+from `CLAUDE.md` on its own (the agents were told what a session knows at its start).
+`derive-requirements` was tried on the small
 demo board, up to the proposal.
 
 `challenge-context-cut` comes from the

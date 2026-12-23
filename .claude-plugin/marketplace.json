@@ -8,7 +8,7 @@
     {
       "name": "ddd-studio",
       "source": "./plugins/ddd-studio",
-      "description": "Skills for DDD Studio, for every technology: derive-requirements, propose-context-cut, challenge-context-cut, check-flow-data, implement-vertical-slice, clear-agent-notes."
+      "description": "Skills for DDD Studio, for every technology: derive-requirements, propose-context-cut, challenge-context-cut, check-flow-data, setup-implementation, implement-vertical-slice, clear-agent-notes."
     },
     {
       "name": "ddd-studio-axon",

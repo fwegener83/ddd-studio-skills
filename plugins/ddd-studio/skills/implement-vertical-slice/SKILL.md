@@ -90,20 +90,33 @@ not run, or the answer came inline, go on in this order: anchor, main section, `
 `get_vertical_slice`, and `list_notes` with the `anchorId` (then `get_note`
 where people have commented). A resolved note says what was decided: follow it.
 
-Go through **all** rows from top to bottom, and end at the first that says stop:
+**First: whose status is it?** If `implementation` has a `ref` to another repository, or
+the project says that it does not mark in this workspace, the marks belong to other code.
+Then never mark here, ignore everything under `implementation`, and use the list the
+project names. If the project says nothing about it, ask which workspace belongs to this
+code.
+
+**Then: may it be built?** In this order:
 
 | You see | Do |
 |---|---|
-| `implementation.reconciliation.status` is `remove-code` | People withdrew the slice. Delete the code, mark as `removed`, and stop. This needs no approval. If the anchor is gone, `get_vertical_slice` refuses it; the entry with its `anchorId` stands in `markingsWithoutAnchor` of `list_vertical_slices`. |
-| `implementation` exists, but its `ref` is another repository | The status belongs to other code. Follow what the project says about it. If it says nothing, do not mark in this workspace, and ask which one belongs to this code. |
+| your own mark has the status `remove-code` | People withdrew the slice. Delete the code, mark as `removed`, done. This needs no approval. If the anchor is gone, `get_vertical_slice` refuses it; the entry with its `anchorId` stands in `markingsWithoutAnchor` of `list_vertical_slices`. |
 | `readiness.ready` is false | Stop. Report the defects; they are repaired in the model. |
 | `approval.buildable` is false | Stop, see "Not approved" below. |
-| no `implementation` | It was never built. Build all of it. |
-| `implementation.reconciliation.status` is `model-changed` | Read `changes` first and build only the difference. |
-| status is `current` | It is built. Say so and stop, unless the code is missing in this repository. |
-| status is `not-comparable` or `weak-hint` | Compare the code with the slice, correct it if needed, mark again. |
-| status is `renamed` | Follow the new names, mark again. |
 | an open note that changes the behaviour | Ask before you build. |
+
+**Then: what is there to build?**
+
+| You see | Do |
+|---|---|
+| no mark of your own, and not in the project's list | It was never built. Build all of it. |
+| `state` is `in-implementation` | Begun, not built. If you or this branch began it, build all of it from today's slice. If somebody else did, ask. |
+| implemented, status `current` | It is built. Say so and stop, unless the code is missing in this repository. |
+| implemented, status `model-changed` | Read `changes` first and build only the difference. |
+| implemented, status `not-comparable` or `weak-hint` | Compare the code with the slice, correct it if needed, mark again. |
+| implemented, status `renamed` | Follow the new names, mark again. |
+| in the project's list, with the same digest | It is built. |
+| in the project's list, with another digest | Compare the whole slice with the code and build the difference. |
 
 **Not approved.** Write no code, no tests and no "preparation", and do not mark.
 Look into the project's instructions: do they name an exception that covers this
@@ -134,7 +147,7 @@ Do not ask "shall I build it anyway?". If the user knows that the approval is mi
 and decides to build all the same, in the first message or later, do not argue. Write the
 exception into the project's instructions first, so that everybody sees it: slice, who
 decided it, date, and until when it holds. Then build with all other steps. A plain
-request, or "it is urgent", is not such a decision.
+request, "it is urgent" or "the model is finished" is not such a decision.
 
 The rule is about behaviour. Code that already does what its slice says may be
 cleaned up without a new approval.
@@ -168,7 +181,8 @@ For every slice:
 - Where do ids, dates and numbers come from that nobody types in? A suggested source
   can be wrong: a command that creates something finds no state to take a value from.
 - Does another command in the same context have a rule for a field of the same name,
-  such as how a number is written? If so, does it hold here too? `get_vertical_slice` of those commands shows it under `constraints`.
+  such as how a number is written? If so, does it hold here too? `get_vertical_slice` of
+  those commands shows it under `constraints`.
 - Does the requirement refuse something at this step for which the slice has no rule?
 
 For a command:
@@ -194,7 +208,8 @@ Look for the answer in the scenarios, in the notes, in the requirements
 (`get_requirement` for those the slice belongs to), and in the project's interface
 contract, if there is one. If the contract contradicts the slice, the slice wins,
 and the contradiction is a question. A rule that stands only in the contract is
-missing in the model: follow it, and say so. What is still open goes into Studio as one note per question: `create_note` with canvas
+missing in the model: follow it, and say so. What is still open goes into Studio as one
+note per question: `create_note` with canvas
 `{ view: "vertical-slices", anchorId }`, first line
 `Agent · implement-vertical-slice · question` (or `assumption`, if you went on
 with a reading), then the question, the scenario or rule it is about, and what
@@ -208,7 +223,9 @@ events, their names and identities, or money.
 Read one slice of the same kind that already exists, with its test, and follow
 its structure, names and helpers. Load the framework skill.
 
-If there is none, the structure is a decision that every later slice will copy. What the user or the project has named is decided; propose the rest. If nobody answers, take what the project's instructions and the framework
+If there is none, the structure is a decision that every later slice will copy. What the
+user or the project has named is decided; propose the rest. If nobody answers, take what
+the project's instructions and the framework
 skill say, build only what this slice needs, and list the structure in the report as
 something to confirm. Do not build shared helpers in advance.
 
@@ -248,12 +265,16 @@ name of an invariant stays the name of the refusal, up to the interface, so
 that a refusal leads back to the model.
 
 Then **test the tests**. Ignore each event the decision reads, one at a time, and
-take away what protects the decision until the write, if the framework lets you. If it reads none, break what it
+take away what protects the decision until the write, if the framework lets you. If it
+reads none, break what it
 writes: a value of the event, what the event is found by, each check of the input. See
-a test fail each time, and undo it; commit or stage before you begin. If no scenario fails, write a test for it and ask
+a test fail each time, and undo it; commit or stage before you begin. If no scenario
+fails, write a test for it and ask
 for an example in the model. These are the mistakes that report nothing.
 
-If a business question comes up, go back to step 3. If the model is changed because of it, fetch the slice again and go back to step 1: a changed rule or scenario needs a new approval, and until then you stop.
+If a business question comes up, go back to step 3. If the model is changed because of it,
+fetch the slice again and go back to step 1: a changed rule or scenario needs a new
+approval, and until then you stop, unless a written exception still covers the slice.
 
 ### 7. Compare, review, mark
 

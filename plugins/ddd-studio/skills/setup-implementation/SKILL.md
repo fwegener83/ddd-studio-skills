@@ -40,7 +40,7 @@ good or only for now. These are the defaults, and why:
 
 | Rule | Default | Why, and what else is possible |
 |---|---|---|
-| Approval | required, no exceptions | The scenarios become the tests. If nobody has approved them, the code proves only what an agent assumed. An exception names the slices, who decided it, and the date. Explain the default; do not offer an exception that nobody asked for. |
+| Approval | required, no exceptions | The scenarios become the tests. If nobody has approved them, the code proves only what an agent assumed. An exception names the slices, who decided it, the date, and until when it holds. Explain the default; do not offer an exception that nobody asked for. |
 | Status | marked in this workspace | A slice has one implementation status per workspace. If other code is marked there, this repository needs a copy of the workspace, or it does not mark and keeps a list of its own. |
 | Questions | as notes at the slice | There the people who model see them. If notes are not wanted: in the message to the user and in the pull request. |
 | Implemented | tests pass, with the pull request as `ref` | "After the merge" is stricter, and needs somebody who marks then. |
@@ -80,7 +80,7 @@ work is free. These rules hold either way:
 Where the skill says something else, this section wins.
 ```
 
-Three lines may differ:
+These lines may differ:
 
 - **Status**, if it is not marked here: "not marked, because <reason>. What is built here
   stands in `implemented-slices.md`: slice, anchor id, digest of the fingerprint, pull

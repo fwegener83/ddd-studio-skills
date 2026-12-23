@@ -132,7 +132,9 @@ the agents criticised was corrected afterwards.
 with a model whose slices were partly approved: an agent set the project up; one stopped at
 an urgent request for a slice without approval; one recorded an exception that a user had
 decided; one chose an approved command and built it. After the skills had been changed from
-their findings, fresh agents repeated the stop and the build. Not tried: OpenCQRS in an empty
+their findings, fresh agents repeated the stop and the build. A review corrected the text
+once more, mainly what to do with slices that are begun or built already; after
+that only the stop was tried again. Not tried: OpenCQRS in an empty
 project, marks and notes written to DDD Studio, and whether a session loads the skill
 from `CLAUDE.md` on its own (the agents were told what a session knows at its start).
 `derive-requirements` was tried on the small

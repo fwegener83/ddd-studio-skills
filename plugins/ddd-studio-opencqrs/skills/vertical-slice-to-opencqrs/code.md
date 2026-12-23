@@ -1,7 +1,8 @@
 # Code patterns for OpenCQRS
 
-Everything here compiles and its tests pass with **OpenCQRS 2.0.0**,
-**EventSourcingDB 1.2.0**, Spring Boot 4.1 and Java 21. Copy the imports from
+The classes here compile and their tests pass with **OpenCQRS 2.0.0**,
+**EventSourcingDB 1.2.0**, Spring Boot 4.1 and Java 21. The read model was only
+compiled, and the configuration not run in this form. Copy the imports from
 here.
 
 The example: a person takes a seat in a workshop. Only active members may, and
@@ -331,12 +332,21 @@ for another address than the test expects, the mock returns null and the test en
 ## Read model and policy
 
 ```java
+import com.opencqrs.framework.eventhandler.EventHandling;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.stereotype.Component;
+
+record Participant(String workshopId, String personId) {
+}
+
 @Component // not from a @Bean method: its handlers would be ignored without a message
 class Participants {
 
     private final Map<String, Participant> rows = new ConcurrentHashMap<>();
 
-    @EventHandling("participants") // com.opencqrs.framework.eventhandler.EventHandling
+    @EventHandling("participants")
     void on(SeatTaken event) {
         rows.put(event.workshopId() + " " + event.personId(),
                 new Participant(event.workshopId(), event.personId()));

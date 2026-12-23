@@ -1,7 +1,8 @@
 # Code patterns for Axon Framework 5
 
-Everything here compiles and its tests pass with **Axon Framework 5.4.3**
-(open source modules only), Spring Boot 4.1 and Java 21. Class names and
+The classes here compile and their tests pass with **Axon Framework 5.4.3**
+(open source modules only), Spring Boot 4.1 and Java 21. The policy was only
+compiled, and the configuration at the end not run in this form. Class names and
 packages changed a lot between Axon 4 and 5, so copy the imports from here
 and not from memory or from older examples.
 
@@ -284,6 +285,13 @@ asks through `org.axonframework.messaging.queryhandling.gateway.QueryGateway`:
 ## Policy
 
 ```java
+import com.example.platform.Commands; // the next section
+import org.axonframework.messaging.eventhandling.annotation.EventHandler;
+import org.springframework.stereotype.Component;
+
+record NoteSeat(String workshopId, String personId) { // a command of the other context
+}
+
 @Component
 class AnnounceSeatsElsewhere {
 
@@ -293,7 +301,7 @@ class AnnounceSeatsElsewhere {
         this.commands = commands;
     }
 
-    @EventHandler // org.axonframework.messaging.eventhandling.annotation.EventHandler
+    @EventHandler
     void on(SeatTaken event) {
         commands.send(new NoteSeat(event.workshopId(), event.personId()));
     }
@@ -479,22 +487,8 @@ class SimultaneousSeatsTest {
 }
 ```
 
-Something else changes between decision and write, here the membership:
-
-```java
-    @Test
-    void noticesAMembershipThatEndsBetweenDecisionAndWrite() {
-        events.publish(List.of(new WorkshopAnnounced("W-2", 1), new MembershipNoted("P-3", true))).join();
-        hold.untilReleased(TakeSeat.class);
-
-        var seat = CompletableFuture.supplyAsync(() -> failureOf(new TakeSeat("W-2", "P-3")));
-        hold.awaitDecision();
-        events.publish(List.of(new MembershipNoted("P-3", false))).join();
-        hold.release();
-
-        assertThat(seat.join()).isInstanceOf(NotAMember.class);
-    }
-```
+The second test covers a change between decision and write that is no competing command,
+here the end of a membership.
 
 ## Once per application
 

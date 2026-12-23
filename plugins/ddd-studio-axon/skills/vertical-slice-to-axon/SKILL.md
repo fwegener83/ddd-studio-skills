@@ -10,7 +10,7 @@ This skill says **how** each part of a slice looks in Axon 5. The order of work
 `ddd-studio`. If the project already has slices, their style wins over the
 examples here, but not over the traps.
 
-`code.md` in this folder has complete classes with imports that compile. Read it
+`code.md` in this folder has classes with imports that compile. Read it
 before you write code: packages and names differ from Axon 4, and most examples
 you remember are Axon 4.
 

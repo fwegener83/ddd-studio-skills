@@ -67,6 +67,9 @@ the project and trusts the folder:
 }
 ```
 
+Add `"ddd-studio-axon@ddd-studio-skills": true` or
+`"ddd-studio-opencqrs@ddd-studio-skills": true` if the project uses that framework.
+
 The skills are then available as `/ddd-studio:<skill>`,
 `/ddd-studio-axon:vertical-slice-to-axon` and
 `/ddd-studio-opencqrs:vertical-slice-to-opencqrs`, and Claude uses them on its own
@@ -93,8 +96,8 @@ for example:
 
 ## Examples
 
-- `examples/demo/` describes three small demo workspaces, one per skill,
-  with no notes in them, so that what the agent adds stands out.
+- `examples/demo/` describes three small demo workspaces, one each for
+  `propose-context-cut`, `challenge-context-cut` and `check-flow-data`, with no notes in them, so that what the agent adds stands out.
 - `examples/ice-werk/` describes a larger workspace with the same
   fictitious domain (an overnight shift in a train depot, German).
 

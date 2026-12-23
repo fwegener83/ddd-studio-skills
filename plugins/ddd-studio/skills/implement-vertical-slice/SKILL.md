@@ -71,7 +71,7 @@ where people have commented). A resolved note says what was decided: follow it.
 |---|---|
 | no `implementation` | It was never built. Go on. |
 | `readiness.ready` is false | Stop. Report the defects; they are repaired in the model. |
-| `approval.buildable` is false | Say how many scenarios nobody has approved, and which. Written ones are listed by id only; if they are not all in the same state, the names are to be seen in the web app. Then ask whether to build anyway. If the project or the user has already allowed it, go on and repeat it in the report. |
+| `approval.buildable` is false | Say how many scenarios nobody has approved, and which. Written ones are listed by id only; if they are not all in the same state, `list_features` gives the names to the ids. Its `targetId` is the element that owns the scenarios, for a command its aggregate or boundary and not the anchor; its id is `boundary.id` in the raw answer. Then ask whether to build anyway. If the project or the user has already allowed it, go on and repeat it in the report. |
 | `implementation.reconciliation.status` is `model-changed` | Read `changes` first and build only the difference. |
 | status is `not-comparable` or `weak-hint` | Compare the code with the slice, correct it if needed, mark again. |
 | status is `renamed` | Follow the new names, mark again. |

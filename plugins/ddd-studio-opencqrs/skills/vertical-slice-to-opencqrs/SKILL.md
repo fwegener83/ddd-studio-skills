@@ -10,7 +10,7 @@ This skill says **how** each part of a slice looks in OpenCQRS. The order of wor
 `ddd-studio`. If the project already has slices, their style wins over the
 examples here, but not over the traps.
 
-`code.md` in this folder has complete classes with imports that compile. Read it
+`code.md` in this folder has classes with imports that compile. Read it
 before you write code.
 
 Tried with OpenCQRS 2.0.0, EventSourcingDB 1.2.0, Java 21, Spring Boot 4.1. With

@@ -43,7 +43,8 @@ not remove them. This skill does, and nothing else.
    map, flow, requirement), and the notes with comments or votes, if any.
 4. Delete with `delete_note`, one by one.
 5. `list_notes` again and report: deleted, kept (with the reason), and
-   that the remaining notes are not from this plugin's skills.
+   that the remaining notes are from people, or questions from
+   `implement-vertical-slice`, which stay on purpose.
 
 If the user restricts it ("only the flow notes", "only check-flow-data"),
 apply the restriction to the list in step 2.

@@ -6,9 +6,9 @@ Usage: slice_digest.py <file>
 <file> holds the answer of get_vertical_slice, either the JSON itself or the
 list of text blocks that Claude Code saves when an answer is too long.
 Nothing is interpreted: ids are replaced by names, schemas are written on one
-line, and the variables of the gaps, which only repeat those schemas, are left
-out. Every other key of the answer is printed, also one this script does not
-know; "none" means that the key has no content. The fingerprint comes last,
+line. Left out are the variables, parts, key and ref of the gaps, and the feature
+and source of a scenario. Every other top-level key of the answer is printed,
+also one this script does not know; "none" means that the key has no content. The fingerprint comes last,
 unchanged, for mark_vertical_slice.
 """
 import json

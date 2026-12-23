@@ -2,37 +2,52 @@
 
 Agent skills for [Claude Code](https://code.claude.com) that work on a model
 in [DDD Studio](https://ddd-studio.dev) through its MCP server. They do the
-legwork around the decisions that are hard to undo, and leave the decisions
-to people.
+legwork on the way from a Big Picture to code, and leave the decisions to
+people.
 
 | Skill | What it does | When |
 |---|---|---|
+| `derive-requirements` | Reads a Big Picture and proposes first requirements, one per user goal, each traced to cards, with open questions instead of guesses. Writes them to Studio after a yes. | A Big Picture exists, requirements do not. |
 | `propose-context-cut` | Reads a Big Picture Event Storming board and proposes two or three alternative cuts into bounded contexts, each boundary backed by heuristics and the cards they rest on. | A Big Picture exists, the cut does not. |
 | `challenge-context-cut` | Challenges an existing cut and context map: language, ownership of rules, dependency cycles, scenarios, mapping patterns. Findings with evidence and alternatives. | Before anything is built on the cut, and whenever it changes. |
 | `check-flow-data` | Reads a flow as a story and checks that its example data can all be true together: identities, times, quantities, invariants, policy conditions, read-model rows. | Before slices become test scenarios, or whenever a flow's examples change. |
-| `clear-agent-notes` | Removes the notes the other three published, and only those. | Before a demo or a fresh run. |
+| `implement-vertical-slice` | Takes one Vertical Slice from Studio to tested code: fetch, check, ask what is open, turn every scenario into a test, build, compare, mark as implemented. For every technology. | A slice is ready and its examples are approved. |
+| `clear-agent-notes` | Removes the notes that the skills about requirements, cut and flow published, and only those. | Before a demo or a fresh run. |
 
-The first three publish their results in DDD Studio as **notes** where the
+Two more plugins say how the parts of a slice look in one technology. Install the
+one you need next to `ddd-studio`:
+
+| Plugin | Skill | Tried with |
+|---|---|---|
+| `ddd-studio-axon` | `vertical-slice-to-axon` | Axon Framework 5.4.3, Spring Boot 4.1 |
+| `ddd-studio-opencqrs` | `vertical-slice-to-opencqrs` | OpenCQRS 2.0.0, EventSourcingDB 1.2.0, Spring Boot 4.1 |
+
+There is no skill that makes a Big Picture, on purpose. Its value is the
+conversation of the people who make it.
+
+`propose-context-cut`, `challenge-context-cut` and `check-flow-data` publish their results in DDD Studio as **notes** where the
 model is (on the board, on the context map, under the slice of a flow),
 each starting with `Agent · <skill> · <kind>`. Alternatives go under the
 note as **proposals** that people vote on with 👍/👎. The agent never
 votes and never resolves a note: people decide. Ask for "report only" to
 get the findings in the conversation without writing anything.
 
-All of them share four rules: **propose, do not decide**; **evidence or
+These three share four rules: **propose, do not decide**; **evidence or
 silence** (every finding quotes what it rests on); **say what holds**; and
 **change nothing** in the model: notes and comments only.
 
 ## Install
 
-The repository is a Claude Code plugin marketplace with one plugin,
-`ddd-studio`.
+The repository is a Claude Code plugin marketplace with three plugins:
+`ddd-studio`, and one for each technology.
 
 For yourself:
 
 ```bash
 claude plugin marketplace add fwegener83/ddd-studio-skills
 claude plugin install ddd-studio@ddd-studio-skills
+claude plugin install ddd-studio-axon@ddd-studio-skills       # only for Axon
+claude plugin install ddd-studio-opencqrs@ddd-studio-skills   # only for OpenCQRS
 ```
 
 For everyone who works on a project, add this to the project's
@@ -52,10 +67,10 @@ the project and trusts the folder:
 }
 ```
 
-The skills are then available as `/ddd-studio:propose-context-cut`,
-`/ddd-studio:challenge-context-cut`, `/ddd-studio:check-flow-data` and
-`/ddd-studio:clear-agent-notes`, and
-Claude uses them on its own when a request matches.
+The skills are then available as `/ddd-studio:<skill>`,
+`/ddd-studio-axon:vertical-slice-to-axon` and
+`/ddd-studio-opencqrs:vertical-slice-to-opencqrs`, and Claude uses them on its own
+when a request matches.
 
 The skills need the DDD Studio MCP server connected in the same session
 (tools `mcp__ddd-studio__*`).
@@ -71,6 +86,8 @@ for example:
 ## DDD Studio
 - Workspace: "My Project", id `…`
 - Sources: `requirements/brief.md`, decisions in `requirements/clarifications.md`
+- Implementation status: only in this workspace. Mark a slice as implemented when its
+  tests pass, with the pull request as reference.
 - Reports from challenge-context-cut go to `docs/reviews/<label>-context-cut.md`
 ```
 
@@ -82,6 +99,15 @@ for example:
   fictitious domain (an overnight shift in a train depot, German).
 
 ## Origin
+
+`implement-vertical-slice` and the two technology skills come from building the same
+21 slices of one model twice, with Axon and with OpenCQRS. They were tested
+by fresh agents that got only the skills, one saved slice and a project in which that
+slice was missing. The tests of the original code then passed on theirs, unchanged. What
+the agents criticised was corrected afterwards, and not tested again. The
+example in the skills resembles that slice, and both projects had other slices to copy
+from, so an empty project is not tested. `derive-requirements` was tried on the small
+demo board, up to the proposal.
 
 `challenge-context-cut` comes from the
 [library-example](https://github.com/fwegener83/library-example) tutorial,

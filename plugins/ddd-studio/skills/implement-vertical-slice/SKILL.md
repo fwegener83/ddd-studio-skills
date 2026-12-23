@@ -1,6 +1,6 @@
 ---
 name: implement-vertical-slice
-description: Implement one Vertical Slice from DDD Studio in code - fetch it, check that it is ready and approved, ask what it leaves open, turn its GWT scenarios into tests, build it, compare, and mark it as implemented. Use when asked to "implement the slice", "build <command or read model> from DDD Studio", "setz den Vertical Slice um", "what can I build next", or when Studio shows that code has to follow a changed model. Works for every framework; it never changes the model.
+description: Implement one Vertical Slice from DDD Studio in code - fetch it, stop if people have not approved its GWT scenarios, ask what it leaves open, turn the scenarios into tests, build it, compare, and mark it as implemented. Use for every request to build or change behaviour that is modelled in DDD Studio, also if it does not mention a slice, and when asked to "implement the slice", "build <command or read model> from DDD Studio", "setz den Vertical Slice um", "what can I build next", or when Studio shows that code has to follow a changed model. Works for every framework; it never changes the model.
 ---
 
 # Implement a Vertical Slice
@@ -17,6 +17,9 @@ before step 4.
 
 ## Rules
 
+Where the "DDD Studio" section of the project's instructions says something else, that
+section wins, for example about marks and notes.
+
 - **The slice is the input.** Build from what `get_vertical_slice` returns,
   not from memory, not from the requirement text, and not from another
   implementation of the same model. Compare with those afterwards.
@@ -29,21 +32,39 @@ before step 4.
   goes to the people as a note. If you have to go on without an answer,
   choose the reading that is easiest to turn back and say so in the note and
   in the report.
-- **Only people approve.** No tool can approve a scenario, and you do not
-  claim that one is approved.
+- **No approval, no code.** Build only what people have approved in Studio:
+  `approval.buildable` is true. Ready is not approved, "it is urgent" is not an
+  approval, and neither is a request to build. No tool can approve, and you do not
+  claim that a scenario is approved. The only exception is one that the project's
+  instructions name for this slice. See "Not approved" in step 1.
 - **Trial run.** If the user wants one, write nothing to Studio: no marks, no
-  notes. Questions then stand in the report only.
+  notes. Questions then stand in the report only. All other rules stay, the one
+  about approval too.
+- **Write down what you learn, change no skill.** When a skill, Studio or the
+  framework misleads you or leaves you alone, record a finding at once. See
+  "Findings".
 
 ## Inputs
 
 - The workspace: if the project's `CLAUDE.md` has a "DDD Studio" section, use
-  the one it names, otherwise `list_workspaces` and ask. A slice has **one**
+  the one it names, otherwise `list_workspaces` and ask. If there is no such section,
+  offer `setup-implementation` once, and go on with the rules here. A slice has **one**
   implementation status per workspace. If the same model is built more than
   once, the project must say which workspace belongs to this code. Never mark
   in another one.
 - The slice: `list_vertical_slices` gives name, anchor id, readiness and
-  status. If the user named none, propose one that is ready, not built, and
-  needs no slice that is missing.
+  status, but **not** the approval. If the user named none, look for one that is
+  ready, approved, not built, and needs no slice that is missing; propose it, or build it
+  if the user left the choice to you. The cheap look at the approval: `get_requirement`
+  names for each linked GWT scenario its `state`, for several slices in one answer.
+  Begin with the requirement at the start of the first story.
+  It shows only linked scenarios; `approval.buildable` of the slice decides. What it
+  does not cover, fetch one after the other.
+- No slice for the requested behaviour, or DDD Studio cannot be reached: do not build
+  that behaviour. Say what is missing: the slice has to be modelled and approved first,
+  or the connection made. Purely technical work is free.
+- What is built: the marks, if this code is marked in this workspace. If not, the
+  list the project names; a list that does not exist yet means that nothing is built.
 
 The answer of `get_vertical_slice` is long, often 30 to 90 KB. When Claude
 Code saves it to a file, or when you save it yourself, read it through the
@@ -56,8 +77,10 @@ python3 <this skill's folder>/scripts/slice_digest.py <file>
 It leaves out only repeated schemas and replaces ids by names. `same name: a <- b`
 is a guess of Studio from equal names, and `<- ?` means that no field of that name
 exists, so the value has to come from somewhere else. Read the output on its own, not
-together with another long file, or the end may be cut off. If the script
-does not run, read the file in this order: anchor, main section, `events`,
+together with another long file, or the end may be cut off.
+
+Read `approval` first, near the end: it decides whether you go on. If the script does
+not run, or the answer came inline, go on in this order: anchor, main section, `events`,
 `scenarios`, then `prose` and `suggestion` of each gap.
 
 ## Steps
@@ -67,16 +90,67 @@ does not run, read the file in this order: anchor, main section, `events`,
 `get_vertical_slice`, and `list_notes` with the `anchorId` (then `get_note`
 where people have commented). A resolved note says what was decided: follow it.
 
+**First: whose status is it?** If `implementation` has a `ref` to another repository, or
+the project says that it does not mark in this workspace, the marks belong to other code.
+Then never mark here, ignore everything under `implementation`, and use the list the
+project names. If the project says nothing about it, ask which workspace belongs to this
+code.
+
+**Then: may it be built?** In this order:
+
 | You see | Do |
 |---|---|
-| no `implementation` | It was never built. Go on. |
+| your own mark has the status `remove-code` | People withdrew the slice. Delete the code, mark as `removed`, done. This needs no approval. If the anchor is gone, `get_vertical_slice` refuses it; the entry with its `anchorId` stands in `markingsWithoutAnchor` of `list_vertical_slices`. |
 | `readiness.ready` is false | Stop. Report the defects; they are repaired in the model. |
-| `approval.buildable` is false | Say how many scenarios nobody has approved, and which. Written ones are listed by id only; if they are not all in the same state, `list_features` gives the names to the ids. Its `targetId` is the element that owns the scenarios, for a command its aggregate or boundary and not the anchor; its id is `boundary.id` in the raw answer. Then ask whether to build anyway. If the project or the user has already allowed it, go on and repeat it in the report. |
-| `implementation.reconciliation.status` is `model-changed` | Read `changes` first and build only the difference. |
-| status is `not-comparable` or `weak-hint` | Compare the code with the slice, correct it if needed, mark again. |
-| status is `renamed` | Follow the new names, mark again. |
-| status is `remove-code` | Delete the code, then mark as `removed`. |
+| `approval.buildable` is false | Stop, see "Not approved" below. |
 | an open note that changes the behaviour | Ask before you build. |
+
+**Then: what is there to build?**
+
+| You see | Do |
+|---|---|
+| no mark of your own, and not in the project's list | It was never built. Build all of it. |
+| `state` is `in-implementation` | Begun, not built. If you or this branch began it, build all of it from today's slice. If somebody else did, ask. |
+| implemented, status `current` | It is built. Say so and stop, unless the code is missing in this repository. |
+| implemented, status `model-changed` | Read `changes` first and build only the difference. |
+| implemented, status `not-comparable` or `weak-hint` | Compare the code with the slice, correct it if needed, mark again. |
+| implemented, status `renamed` | Follow the new names, mark again. |
+| in the project's list, with the same digest | It is built. |
+| in the project's list, with another digest | Compare the whole slice with the code and build the difference. |
+
+**Not approved.** Write no code, no tests and no "preparation", and do not mark.
+Look into the project's instructions: do they name an exception that covers this
+slice and has not run out? Then go on, and repeat the exception in the report. If not,
+look for the open questions (step 3) and end with a message that says:
+
+- the scenarios that lack an approval, by name, with their state: `open` (never
+  approved), `changed` (the scenario has changed since), `rule-changed` (a rule behind
+  it has changed since), `not-comparable` (approve again). The answer gives keys;
+  `get_requirement` and the script give names. If a name is still missing,
+  `list_features` has it, with the element that owns the scenarios as `targetId`: for a
+  command its aggregate or boundary (`aggregate.id` or `boundary.id` in the raw answer).
+- the same for slices this one cannot do without, such as the command whose
+  event it reads, if they are not built here. Otherwise people approve, and you stop again.
+- that a person approves them in the web app of DDD Studio, and that you go on then.
+- the open questions. This is the best moment for them: whoever approves sees
+  what the examples do not show. Put them at the slice as notes; if the project wants
+  no notes, they stand here. People change the model **first** and approve afterwards,
+  because a changed rule takes the approval away again.
+- where the same behaviour exists already, if the mark points to another repository.
+- another slice that is approved, but only if it helps with what the user wants.
+
+Order it for somebody in a hurry: first what to approve, then the questions whose answer
+would change the model, the rest in one line. Say of code elsewhere that you have
+not tried it. A finding may still be recorded.
+
+Do not ask "shall I build it anyway?". If the user knows that the approval is missing
+and decides to build all the same, in the first message or later, do not argue. Write the
+exception into the project's instructions first, so that everybody sees it: slice, who
+decided it, date, and until when it holds. Then build with all other steps. A plain
+request, "it is urgent" or "the model is finished" is not such a decision.
+
+The rule is about behaviour. Code that already does what its slice says may be
+cleaned up without a new approval.
 
 Keep the fingerprint exactly as it came. You need it in step 7, also if the
 model has moved on by then.
@@ -104,7 +178,12 @@ For every slice:
   spellings mean the same (hyphens, upper and lower case, spaces)?
 - Which numbers appear only in the examples and in no rule, such as a period
   between two dates? Derive them from **all** examples and ask for the rule.
-- Where do ids, dates and numbers come from that nobody types in?
+- Where do ids, dates and numbers come from that nobody types in? A suggested source
+  can be wrong: a command that creates something finds no state to take a value from.
+- Does another command in the same context have a rule for a field of the same name,
+  such as how a number is written? If so, does it hold here too? `get_vertical_slice` of
+  those commands shows it under `constraints`.
+- Does the requirement refuse something at this step for which the slice has no rule?
 
 For a command:
 - Which refusal comes first if two rules are broken? The order of the list of
@@ -129,7 +208,8 @@ Look for the answer in the scenarios, in the notes, in the requirements
 (`get_requirement` for those the slice belongs to), and in the project's interface
 contract, if there is one. If the contract contradicts the slice, the slice wins,
 and the contradiction is a question. A rule that stands only in the contract is
-missing in the model: follow it, and say so. What is still open goes into Studio as one note per question: `create_note` with canvas
+missing in the model: follow it, and say so. What is still open goes into Studio as one
+note per question: `create_note` with canvas
 `{ view: "vertical-slices", anchorId }`, first line
 `Agent · implement-vertical-slice · question` (or `assumption`, if you went on
 with a reading), then the question, the scenario or rule it is about, and what
@@ -141,8 +221,13 @@ events, their names and identities, or money.
 ### 4. Look at the project
 
 Read one slice of the same kind that already exists, with its test, and follow
-its structure, names and helpers. If there is none, agree on the structure with
-the user, since every later slice will copy it. Load the framework skill.
+its structure, names and helpers. Load the framework skill.
+
+If there is none, the structure is a decision that every later slice will copy. What the
+user or the project has named is decided; propose the rest. If nobody answers, take what
+the project's instructions and the framework
+skill say, build only what this slice needs, and list the structure in the report as
+something to confirm. Do not build shared helpers in advance.
 
 A slice reaches from the interface to the stored event. If an actor is a person,
 look for the contract (OpenAPI or similar) and build the endpoint too: which input
@@ -161,7 +246,8 @@ first. Otherwise a test fails only because it does not compile.
   as its display name, with the values from the scenario. A failing test then
   leads back to the model. Two scenarios with the same content may share a
   test that carries both names.
-- A refusal is tested by the invariant it names, not only by "it fails". If several
+- A refusal is tested by the invariant it names, not only by "it fails". If the model
+  has no rule for a refusal you need, give it a name and mark it as an assumption. If several
   causes share one invariant (unknown, on loan, lost), the test must tell them apart.
 - **Add what the model cannot give you**, and say in the name of the test that it is
   not from the model:
@@ -179,12 +265,16 @@ name of an invariant stays the name of the refusal, up to the interface, so
 that a refusal leads back to the model.
 
 Then **test the tests**. Ignore each event the decision reads, one at a time, and
-take away what protects the decision until the write, if the framework lets you. See
-a test fail each time, and undo it. If no scenario fails, write a test for it and ask
+take away what protects the decision until the write, if the framework lets you. If it
+reads none, break what it
+writes: a value of the event, what the event is found by, each check of the input. See
+a test fail each time, and undo it; commit or stage before you begin. If no scenario
+fails, write a test for it and ask
 for an example in the model. These are the mistakes that report nothing.
 
-If a business question comes up, go back to step 3. If the model is changed
-because of it, fetch the slice again.
+If a business question comes up, go back to step 3. If the model is changed because of it,
+fetch the slice again and go back to step 1: a changed rule or scenario needs a new
+approval, and until then you stop, unless a written exception still covers the slice.
 
 ### 7. Compare, review, mark
 
@@ -196,15 +286,35 @@ because of it, fetch the slice again.
 4. `mark_vertical_slice` with `implemented`, the fingerprint you built from, and
    as `ref` the link to the pull request. Mark when the code is there and the
    tests pass. If the project wants it only after the merge, follow the project.
-5. Read the answer: the status must be `current`. If it is `model-changed`, the
+   If the project keeps a list instead of marks, add a row there: slice, anchor id,
+   digest, pull request or commit, and whether it was built without approval.
+5. After a mark, read the answer: the status must be `current`. If it is `model-changed`, the
    model moved while you worked. Say so.
+
+## Findings
+
+What you learn while building helps the next one who builds, if it reaches them.
+Write it down **when it happens**, also when you found a way around it:
+
+- **Where:** the place the project names in its instructions, with its template.
+  If it names none, put the findings at the end of the report.
+- **What:** a sentence in a skill that was wrong, missing or easy to misread; something
+  Studio did not say; a trap of the framework; also what worked surprisingly well.
+- **With:** skill and step (or tool, or class), version, what happened, what helped,
+  what would have helped before. The version of this plugin is in
+  `.claude-plugin/plugin.json`, two folders above the folder of this skill.
+- One finding per file. If it is there already, add to it.
+
+A question about the business is not a finding; it goes to the slice as a note. And do
+not change a skill now, not even an obvious mistake: whether a change helps shows only
+when somebody else builds with it.
 
 ## Report
 
 ```markdown
 # <slice> (<kind>, <context>)
 Built from: workspace <name>, fingerprint digest <digest>; marked: <state, or "trial run">
-Approved by people: <all | which scenarios are not>
+Approved by people: <all | which are not, and the exception that allows it>
 
 | Scenario | Test |
 |---|---|
@@ -215,6 +325,9 @@ Broken on purpose to see a test fail: <what, which test>
 
 ## Questions for the people who own the model
 1. <question> — assumed: <reading> — note: <created | report only>
+
+## Findings
+- <title> — <file, or the finding itself> (or: none)
 ```
 
 ## Not in scope

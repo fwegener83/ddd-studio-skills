@@ -29,7 +29,7 @@ checks conflicts by type **and** tags:
 | JPA | no, it refuses events with more than one tag | open source |
 | Axon Server, PostgreSQL | yes | commercial, `io.axoniq.framework` |
 
-If the project has not decided this, ask. It is a decision about cost, not a
+Look into the project's instructions and its README first. If it is not decided, ask. It is a decision about cost, not a
 detail. Read in December 2026; licences change, so check again.
 
 ## What becomes what
@@ -49,12 +49,14 @@ detail. Read in December 2026; licences change, so check again.
 | system actor on a schedule | an ordinary scheduled method that asks the query and sends one command per row |
 | event handler that calls another system | `@EventHandler` with the call; protect it against a replay with `@DisallowReplay` (read, not tried) |
 
-**Does the state exist before the first event?** The rule decides:
+**Does the state exist before the first event?** The rule decides, not the model: an
+aggregate can have a state and `evolve` gaps although this command needs none of it.
 
 | The decision needs | Declare |
 |---|---|
 | only whether it exists | `@InjectEntity Optional<…>`, and `@EntityCreator` with the first event |
 | a state that starts empty, and always if it is built from several instances | `@ForcedEntityCreator` on the constructor without parameters |
+| nothing | no entity: a `@CommandHandler` with the command and the `EventAppender`, no `@TargetEntityId`. Nothing to test for two commands at once either |
 | something that must exist | `@EntityCreator` with the first event; without events Axon throws `EntityNotFoundException` |
 
 ## Traps
@@ -66,7 +68,8 @@ These report nothing, or point somewhere else:
   `getName()`, and the constant of the tag. The test that must exist: the rule
   refuses.
 - **An event without the tag.** If you select by a field that is not tagged in the
-  event, nothing is found. Adding a tag to an existing event does not reach events
+  event, nothing is found. Tag the field that identifies the aggregate from the first
+  event on, also if no decision selects by it yet. Adding a tag to an existing event does not reach events
   that are stored already.
 - **`@EntityCreator` without parameters** looks like a state that starts empty. It
   is not: without events the command fails with `EntityNotFoundException`.
@@ -91,6 +94,7 @@ These report nothing, or point somewhere else:
 | another instance does not get in the way | the same fixture, which respects tags and types |
 | two commands at the same moment | the real application with an interceptor that holds both before the write |
 | a boundary over several instances: the other one changes between decision and write | the same interceptor, holding one command |
+| the tag of an event | read the event back by its tag in the running application (`code.md`). The fixture of the slice that writes the event passes without the tag |
 | read model, query | plain Java: call the method for the event, then the one for the query; the fixture does not check queries |
 | policy | plain Java with a mocked `Commands` |
 

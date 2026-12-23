@@ -1,6 +1,6 @@
 {
   "name": "ddd-studio-skills",
-  "description": "Agent skills that work on a DDD Studio model: find and challenge the cut into bounded contexts, and check that the example data of a flow makes sense.",
+  "description": "Agent skills for DDD Studio, from the Big Picture to code: requirements, the cut into bounded contexts, example data, and Vertical Slices.",
   "owner": {
     "name": "Florian Wegener"
   },
@@ -8,7 +8,17 @@
     {
       "name": "ddd-studio",
       "source": "./plugins/ddd-studio",
-      "description": "Skills for DDD Studio: propose-context-cut, challenge-context-cut, check-flow-data (publish findings as notes), clear-agent-notes."
+      "description": "Skills for DDD Studio, for every technology: derive-requirements, propose-context-cut, challenge-context-cut, check-flow-data, implement-vertical-slice, clear-agent-notes."
+    },
+    {
+      "name": "ddd-studio-axon",
+      "source": "./plugins/ddd-studio-axon",
+      "description": "vertical-slice-to-axon: how the parts of a Vertical Slice look in Axon Framework 5. Use it with ddd-studio."
+    },
+    {
+      "name": "ddd-studio-opencqrs",
+      "source": "./plugins/ddd-studio-opencqrs",
+      "description": "vertical-slice-to-opencqrs: how the parts of a Vertical Slice look in OpenCQRS with EventSourcingDB. Use it with ddd-studio."
     }
   ]
 }

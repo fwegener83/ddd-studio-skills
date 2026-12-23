@@ -1,0 +1,12 @@
+{
+  "name": "ddd-studio-opencqrs",
+  "version": "0.1.0",
+  "description": "How a Vertical Slice from DDD Studio becomes code with OpenCQRS and EventSourcingDB: patterns that compile, and the traps that report nothing. Use it with the plugin ddd-studio.",
+  "author": {
+    "name": "Florian Wegener"
+  },
+  "homepage": "https://ddd-studio.dev",
+  "repository": "https://github.com/fwegener83/ddd-studio-skills",
+  "license": "MIT",
+  "keywords": ["ddd", "vertical-slice", "event-sourcing", "opencqrs", "ddd-studio"]
+}

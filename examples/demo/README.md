@@ -1,4 +1,4 @@
-# Demo: drei kleine Workspaces, einer pro Skill
+# Demo: drei kleine Workspaces, je einer für propose-context-cut, challenge-context-cut und check-flow-data
 
 Fiktive, bewusst kleine Beispiele aus einem ICE-Werk. Sie zeigen den
 Mechanismus, nicht die Domäne: Der Agent liest das Modell, hängt seine

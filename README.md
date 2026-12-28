@@ -119,8 +119,11 @@ demo board, up to the proposal.
 
 `model-requirement` and the questions about what is missing come from a trial run with agents in
 every role, in which domain experts found gaps that no check had reported. They were tried
-by their author on a small made-up flow in which an approved deposit could be paid out twice, not yet
-by a fresh agent and not on a large requirement.
+by two fresh agents on small made-up cases. One checked a flow in which an approved deposit could be paid
+out twice, and found it. The other modelled a requirement over two contexts and asked the
+expensive questions, but also turned two glossary definitions into rules. What went wrong was corrected
+afterwards, and not tested again. A large requirement and the conversation about the
+proposal are not tested.
 
 `challenge-context-cut` comes from the
 [library-example](https://github.com/fwegener83/library-example) tutorial,

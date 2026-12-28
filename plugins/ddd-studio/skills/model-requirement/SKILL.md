@@ -14,8 +14,8 @@ folder: `../../shared/what-is-missing.md`). Read that file first. `check-flow-da
 same ones afterwards.
 
 How Studio works is not repeated here. Read `explain_model` without a topic, then
-`flows-and-slices` and `static-view`; before scenarios
-`features-and-scenarios`. When the open question is which shape fits, `explain_concept`
+`flows-and-slices`, `static-view` and `fields-and-validation`; before notes `notes`,
+before scenarios `features-and-scenarios`. When the open question is which shape fits, `explain_concept`
 and the section "Which shape for a decision" in `flows-and-slices` answer it.
 
 ## Rules
@@ -23,10 +23,16 @@ and the section "Which shape for a decision" in `flows-and-slices` answer it.
 - **One requirement scenario at a time.** The main one first, then those that branch off
   it. Ten at once is a model nobody has read.
 - **No answer, no rule.** What the source does not say becomes a question. Never
-  write a rule, a limit or a deadline because it is usual in such businesses.
+  write a rule, a limit or a deadline because it is usual in such businesses. The same goes for
+  conclusions: a glossary or a requirement is a source for what it says, not for what seems
+  to follow. "Picked up: the order is finished" does not say that a later estimate is refused. Ask that.
+- **Technical assumptions are allowed, and named.** That a system absorbs a message delivered twice, or
+  who types a value in, may be assumed so that the model can be written. An
+  assumption refuses nobody. As soon as it does, it is a rule and needs an answer.
 - **Take over the numbers of the source**, exactly. Values you have to add, such
   as a time of day, are named as invented in the description of the step.
-- **Take over the words of the context** (`ubiquitousLanguage`). A new word is a question.
+- **Take over the words of the context** (`ubiquitousLanguage`) and of the requirement. A word
+  that stands in neither is a question.
 - **Every decision keeps its source**: in brackets behind the rule, who decided and when,
   by role, or the requirement scenario it comes from.
 - **Propose, then write.** Show the proposal and wait for a yes. If the user said to go ahead without asking,
@@ -76,7 +82,7 @@ From an answer follow
 - a rule at the aggregate, and the command's decision about **each** rule of
   that aggregate (`invariantDecisions`: checks, ensures, not affected),
 - an example that breaks the rule: a refused step where the story can go on after it,
-  otherwise a GWT scenario or a flow of its own.
+  otherwise a written GWT scenario (step 8) or a flow of its own.
 
 ### 4. Read models
 
@@ -102,29 +108,39 @@ questions. Answers change the proposal; open questions do not stop the rest.
    projection rules, queries, actors, policies.
 3. The flow, step by step from left to right, each with description and example data.
    For a command that depends on what happened before, name those earlier events
-   (`consulted`), Studio does not choose them. Without them the test case starts
-   from nothing: it then says that a payment nobody approved goes through.
+   (`consulted`), Studio does not choose them. Name what has happened to **this** thing so far
+   in the story. Without it the test case starts
+   from nothing: it then says that a payment nobody approved goes through. An earlier event there
+   is history, not a condition. If it is open whether it is needed, the note says so.
    Continue an existing flow only if it is the same story; another outcome is another flow.
 4. `link_requirement` from the requirement scenario to the steps that tell it.
 5. One note per open question, on the canvas where the answer belongs: at the requirement if the
-   source is silent, under the step of the flow if it is about one step. First line
+   source is silent, under the step of the flow if it is about one step, on the context map if it is
+   about two contexts. Questions with the same answer are one note; so are the
+   assumptions. First line
    `Agent · model-requirement · question`, then the question, why it matters, and what
    is left out until it is answered. At most about 600 characters. Check `list_notes` first.
-6. `validate_model` until nothing is left that you caused.
+6. `validate_model` until nothing is left that you caused. One warning may stay:
+   `cross-bounded-context-reference-without-mapping`, when nobody has said how the two contexts
+   relate. Do not invent the relationship to silence it. Write the question, and report the warning.
 
 ### 8. Check, then mark
 
-Run `check-flow-data` on the flow, as a report. Repair what is your own mistake, and turn the rest into questions.
-Then mark the deciding steps as test cases (`setAsScenario`), not every repetition. A clean
+Run `check-flow-data` on the flow, all its checks, as a report. Repair what is your own mistake, and turn the rest into questions.
+Then mark the deciding steps as test cases (`setAsScenario`), not every repetition. Marking comes
+last because a wrong value in a marked step is a wrong test. Now the features
+exist, so add the refusals the flow does not tell with `add_scenario`. A clean
 `validate_model` is not enough after that. Look at three places:
 
 - `notDerived` in `validate_model`: marked steps that yield no scenario,
 - `hints` of the scenarios in `list_features`: `history-not-chosen` means that `consulted` is missing,
 - `readiness.defects` in `list_vertical_slices`: a rule the command has not decided about
-  (`invariant-undecided`), or one that no example breaks (`guard-without-rejection`).
+  (`invariant-undecided`), or one that no example breaks (`guard-without-rejection`). The `gaps`
+  of a policy there are work for the code, not defects.
 
-Report what was written, which commands still have open questions, and that people now read and approve the
-scenarios in Studio.
+Report what was written, and that people now read and approve the scenarios in Studio. Name the
+commands with open questions, and say that these are to be answered **before** approving: notes at a flow
+do not count in `openNotes` of `list_vertical_slices`, so such a step looks finished there.
 
 ## Working in feedback
 
@@ -162,6 +178,7 @@ Workspace <name>, contexts <names>, read <date>
 | # | Step | Context | Who | Command → event, or view | Key values |
 |---|---|---|---|---|---|
 Invented values: <list, or none>
+Assumptions: <who does a step the source gives to nobody; who absorbs a message delivered twice; or none>
 
 ## The four questions
 | Command | Refused when | Second time | Before it | Result seen in |

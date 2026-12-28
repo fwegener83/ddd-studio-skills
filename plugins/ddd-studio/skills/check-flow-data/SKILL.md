@@ -55,8 +55,9 @@ From DDD Studio (MCP tools `mcp__ddd-studio__*`):
 - the workspace and the flow: if the user did not name them,
   `list_workspaces` / `list_flows` and ask; if the project's `CLAUDE.md`
   has a "DDD Studio" section, use the workspace it names,
-- the names of contexts and nodes: `get_model_overview` (one call; the
-  slices only carry ids),
+- the names of contexts and nodes and the schema report: `get_model_overview` (one call; the
+  slices only carry ids). Its `validation` is the result of `validate_model`. Schema warnings are
+  reported separately and not repeated as findings,
 - the flow's slices in order: `list_slices` with the flow id (name, type,
   order, members, description, exampleData, and, where set, trigger,
   consulted occurrences, rejection, answer). When a slice has a policy,
@@ -69,18 +70,19 @@ From DDD Studio (MCP tools `mcp__ddd-studio__*`):
   data looks wrong and you need to know whether a constraint allows it, or
   when the rules of its aggregate leave a question about what is missing open (its
   constraints and `invariantDecisions` may answer it),
-  and a query only when the slice description or an answer suggests a
-  filter. Load an event handler for its `idempotency` when it moves money or sends messages. Skip actors.
+  and a query when the slice description or an answer suggests a
+  filter, or to see who may ask it (question 4). Load an event handler for its `idempotency` when it moves money or sends messages. Skip actors.
   Fewer calls keep the check fast enough to run live,
-- the schema report: `validate_model` (run it first; schema warnings are
-  reported separately and not repeated as findings),
 - the GWT features of the units in the flow: `list_features`
   (their given/when/then data can be checked the same way, and a refusal that the
   flow does not tell may stand there; an empty list
   is normal when no slice is marked as a scenario),
 - if there are scenarios: `list_vertical_slices`. The defects `guard-without-rejection` and
   `invariant-undecided` name rules that no example breaks and rules a command has not decided about,
-- the notes: `list_notes` (view `flow`, and the static view). What people have decided or dismissed
+- the other flows: `list_flows`, and `list_slices` of those that use the same commands. A refusal
+  is often told there,
+- the requirement the flow belongs to: `list_requirements`, then `get_requirement`,
+- the notes: `list_notes` without a view returns all of them. What people have decided or dismissed
   is an answer.
 
 ## Steps
@@ -102,10 +104,14 @@ From DDD Studio (MCP tools `mcp__ddd-studio__*`):
    condition or projection rule the model states), **suspicious** (likely
    wrong, but the model does not say so), **gap** (the story implies a
    step or value that no slice shows, or a question of check 10 has no answer). A gap is
-   never called a contradiction.
+   never called a contradiction. All gaps go under "What is missing", also one from check 9. One
+   missing thing is one gap, even if it leaves two questions open or concerns several steps: name
+   it once, at the step with the most damage.
 5. **Report** (format below) in the conversation, in the language of the
    user's request; the headings may be translated. Name slices by their
-   name, not by a number.
+   name; a number alone says nothing. Order: contradictions and broken
+   rules, together with gaps through which money, a message or something that cannot be
+   undone goes out wrongly; then the other gaps; then what is suspicious.
 6. **Publish** the findings as notes under their slices (next section),
    unless the user asked for a report only.
 
@@ -127,10 +133,8 @@ this section and stop after the report.
 - **Shape of a note.** After the marker: the claim in one sentence; then
   the evidence, quoted; then in one sentence why it matters. Keep it under
   about 600 characters: notes are read on a canvas, not in a report.
-- **Few notes.** At most 8 notes per run, in this order: contradictions and broken
-  rules, together with gaps through which money, a message or something that cannot be
-  undone goes out wrongly; then the other gaps; then what is suspicious. What does not make the cut stays
-  in the report in the conversation.
+- **Few notes.** At most 8 notes per run, in the order of the report. What does not make the
+  cut stays in the report in the conversation.
 - **Alternatives are proposals.** Put each alternative under its note with
   `add_comment` and `proposal: true`: what would change and what it costs,
   in two or three sentences. The people vote on proposals and decide.
@@ -142,7 +146,7 @@ this section and stop after the report.
 - **Where.** Under the slice where the wrong value is: `create_note` with canvas `{ view: "flow", flowId, sliceId }` and targets of kind `node` (the members that carry the value).
 - **What.** One note per finding (kind `Widerspruch`/`contradiction`, `Regel verletzt`/`rule broken`, `verdächtig`/`suspicious` or `Lücke`/`gap`), in the order above. When the two values of a contradiction sit in different slices, put the note under the slice whose rule fails or whose value is most likely wrong, and name the other slice in the note. Under each, the smallest correction as a proposal; when two corrections are possible (which of two values is wrong), one proposal each. Under a gap, the possible answers
   as proposals ("the second time is refused", "it is allowed and counts again"), so that people choose
-  the rule. A gap about several steps is one note, under the step with the most damage.
+  the rule.
 - **Say what you published.** End the conversation report with the number
   of notes and proposals written, and where.
 
@@ -160,7 +164,7 @@ validate_model: <clean | n schema warnings, listed below>
 
 ## Findings
 ### D1 <one-line claim>
-- Kind: contradiction | rule broken | suspicious | gap
+- Kind: contradiction | rule broken | suspicious
 - Checks: <numbers from checks.md>
 - Where: slice "<name>" (#n), member <node>, field <field>
 - Evidence: "<value>" here, but "<value>" in slice "<name>" (#m) | breaks <invariant/constraint/rule>: "<quote>"
@@ -168,7 +172,7 @@ validate_model: <clean | n schema warnings, listed below>
 
 ## What is missing
 ### G1 <what can happen, in one line>
-- Question: <number and words from what-is-missing.md>
+- Question: <number and words from what-is-missing.md, or "check 9">
 - Where: slice "<name>" (#n), <member>
 - Looked at: <rules, scenarios, other flows, notes>, no answer
 - Possible answers: <answer>; or <answer>

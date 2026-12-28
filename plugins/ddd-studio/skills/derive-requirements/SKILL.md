@@ -28,7 +28,8 @@ document, and do not take a Domain Story for one. A story tells a single case.
   meanings is a question.
 - **Every scenario answers two questions: By when? Who has to be told?** Each answer
   is either quoted from a source, or "none" because a source or a person said so, or a
-  question. That you found nothing is a question, not a "none".
+  question. That you found nothing is a question, not a "none". If only a part is known,
+  quote that part and ask for the rest.
 - **Every scenario names its cards**, or the sentences of the story. What comes from
   your own knowledge of the domain is marked `[inferred]`, however obvious it is: a
   whole scenario, or the one sentence in it.
@@ -53,12 +54,15 @@ From DDD Studio (MCP tools `mcp__ddd-studio__*`):
 If the project has written sources (interviews, a brief), read them too. The
 board may have lost a conflict that is still in the notes of an interview.
 
+A decided note is an answer: quote its decision like a card. An open one is a question. If
+a note has comments, read them with `get_note`; the answer may already stand there.
+
 Two more sources, if they exist. Neither is needed to start:
 
 - **Domain Stories.** `list_sketch_boards` lists them next to the other boards without
-  saying which is which. `get_domain_story` tells: on any other board its
-  `sentences` are empty. Read the `reading` of each sentence, the description in `settings`, and
-  the notes with `list_notes`, the decided ones too: people often settled a deadline there.
+  saying which is which. If the name does not tell, `get_domain_story` does: on any other
+  board its `sentences` are empty. Read the `reading` of each sentence, the description in
+  `settings`, and the notes with `list_notes`: people often settled a deadline there.
 - **An existing cut.** Bounded contexts in `get_model_overview`, their words with
   `get_node`, their relationships with `list_mappings`.
 
@@ -96,10 +100,11 @@ Two more sources, if they exist. Neither is needed to start:
    | an external system | named where it takes part |
    | text on a card | read all of it: definitions go into the words you use, limits and contradictions are treated like the cards below |
    | a limit or a condition | an exception, if the board says what happens when it is broken; otherwise a question |
-   | a note, a conflict, a hotspot | a question |
+   | an open note, a conflict, a hotspot | a question |
 
    The test for alternative or exception is the goal, not how bad it is. Studio
-   does not let you change the role later.
+   does not let you change the role later. If the role hangs on an open question, say so,
+   and do not write that scenario to Studio before it is answered.
 4. **Ask each scenario: By when? Who has to be told?** Go through all of them, the
    alternatives and exceptions too. Domain experts miss these two first.
    - **By when** has two sides: until when somebody can still do it, and how soon the
@@ -110,12 +115,16 @@ Two more sources, if they exist. Neither is needed to start:
      of it to do their part or to stop doing it, also those who do not appear in the
      scenario. Think of the refusal: who was already waiting? Somebody who looks it up in
      a read model is not told. In a story, look for sentences that hand something to
-     another actor ("reports the complaint to Accounting").
+     another actor ("reports the complaint to Accounting"). A card that says "reported"
+     without saying to whom is a question.
    - What the main scenario says does not hold for the others by itself. If the source
-     covers them, repeat it there; if you cannot tell, ask.
+     covers them, say it there too; if you cannot tell, ask. In the proposal, what holds for
+     every scenario of a goal may stand once above them. In Studio each text repeats it.
    - Do not ask the same thing per scenario. One question per goal and subject, with
      the scenarios it is about.
-5. **Hold it against the cut**, if there is one. It gives questions, not answers:
+5. **Hold it against the cut**, if there is one. Where it draws a boundary answers nothing
+   here. What people wrote into it, a definition or the description of a relationship, can
+   be quoted, marked `(cut)`. If no card and no story says the same, ask whether it holds.
    - A relationship says who needs something from whom. If no scenario tells them, ask
      whether they have to be told. Name the people or the department, not the context.
    - A context that no goal touches: ask whether a goal is missing.
@@ -125,11 +134,14 @@ Two more sources, if they exist. Neither is needed to start:
 6. **Check both ways.** Every event, every sentence of a story, and every responsibility
    written on an actor's card, is in a scenario or on the list "not covered", with a
    reason. Every scenario has a card or a sentence, or is marked `[inferred]`. Every
-   scenario has both lines, "By when" and "To be told", and each "open" has its question
-   in the list.
+   scenario has both answers, "By when" and "To be told", its own or the one above all
+   scenarios of the goal, and each "open" has its question in the list. If the user asked
+   for a part of the board only, the rest needs no more than its line in the goals table.
 7. **Show the proposal** (format below) and ask for three things: goals that are
    missing or not real, inferred scenarios to keep or drop, and answers to the
-   questions. Stop here until the user answers.
+   questions. Name the few questions that have to be answered before you write, because a
+   goal or a role hangs on them; the others can become notes. Stop here until the user
+   answers.
 8. **Write to Studio** what was agreed. Read `explain_model` with topic
    `requirements` first.
    - `create_requirement` with title, one sentence of who wants what and why, and
@@ -169,6 +181,7 @@ Reading: <how the order was taken>
 Close calls: <step that could be a goal of its own, and why it is not>
 
 ## 1. <goal, as a verb phrase>
+Holds for all scenarios: <deadline or who is told, with the source; leave out if nothing does>
 - Main: <what happens, in two to five sentences> — cards: "<text>", … — story "<name>": 3, 4
   - By when: <deadline, and from when it counts> — "<source>"
   - To be told: <who, of what> — "<source>"

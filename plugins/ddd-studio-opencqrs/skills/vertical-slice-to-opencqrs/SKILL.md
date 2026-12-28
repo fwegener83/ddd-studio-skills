@@ -10,8 +10,10 @@ This skill says **how** each part of a slice looks in OpenCQRS. The order of wor
 `ddd-studio`. If the project already has slices, their style wins over the
 examples here, but not over the traps.
 
-`code.md` in this folder has classes with imports that compile. Read it
-before you write code.
+Two files in this folder have code with imports that compiles. Read `code.md` before you
+write a slice. Read `project.md` when the project is new, or when it lacks one of these: a
+test in front of the real database, saved progress of the policies, a health check for the
+event handlers.
 
 Tried with OpenCQRS 2.0.0, EventSourcingDB 1.2.0, Java 21, Spring Boot 4.1. With
 OpenCQRS 2.0.0 do **not** use database 1.3.0: after an orderly restart of the
@@ -62,16 +64,16 @@ OpenCQRS protects the subjects it has read, not against a new one below.
 |---|---|
 | command | a record that implements `Command`; `getSubject()` returns the address |
 | event | a plain record, registered under a name of its own, such as `com.example.lending.copy-taken-in.v1` |
-| aggregate with its state (gaps `evolve`) | a small record inside the slice; one `@StateRebuilding` method per event returns the new state and never decides |
+| aggregate with its state (gaps `evolve`) | a small record inside the slice, or beside the slices as soon as a second command needs the same one; one `@StateRebuilding` method per event returns the new state and never decides |
 | consistency boundary (gaps `select`) | the subject with `SourcingMode.LOCAL`; for a second address, `OtherEvents` with its condition |
 | invariant that is checked (gap `guard`) | an exception in the `@CommandHandling` method; it carries the invariant's name |
 | nothing to do (gap `outcome`) | return without publishing |
 | published event (gap `emit`) | `events.publish(…)` |
 | read model and projection rule | `@EventHandling("group")` per event, one row per key, overwritten |
 | query | an ordinary method; the framework has nothing for it |
-| policy | `@EventHandling("group")` that sends a command, all events of one policy in **one** group |
+| policy | `@EventHandling("group")` that sends a command, all events of one policy in **one** group. The model gives it no context: put it into a package `policies` beside the contexts |
 | system actor on a schedule | an ordinary scheduled method that asks the query and sends one command per row |
-| event handler that calls another system | `@EventHandling` in a group of its own with saved progress (read, not tried); otherwise every restart calls again for all past events |
+| event handler that calls another system | `@EventHandling` in a group of its own with saved progress, otherwise every restart calls again for all past events; and a key per operation, because the call can still be made twice ("Call another system" in `code.md`) |
 
 Declare the state parameter as `@Nullable`: there may be no events yet. Set the
 sourcing mode yourself, the default reads everything below the subject.
@@ -93,14 +95,23 @@ These report nothing, or only a line in the log:
   address of the command, and test every rule that depends on earlier events in front
   of the real database. An event without a `@StateRebuilding` method in the handler makes
   it fail, while the application ignores such an event: leave it out of the given ones.
+- **Two `@StateRebuilding` methods for the same state and event**, in whatever classes, are
+  both applied. Everything then counts twice.
 - **A new policy without saved progress** sends all its commands again after every
-  restart. A `JdbcProgressTracker` bean, on the other hand, applies to **every** group,
-  and read models in memory are then empty after a restart. Set `in-memory` as the
-  standard and `jdbc` for each policy by name.
-- **The policies start before their table exists** and give up. The tracker's bean
-  needs `@DependsOnDatabaseInitialization`.
-- **A group that gives up** stands still while commands go on. Only the log says so.
-  Make it visible in a health check.
+  restart. A `JdbcProgressTracker` bean, on the other hand, applies to **every** group
+  that names no other, and read models in memory are then empty after a restart. Name the
+  tracker of the standard and of each policy (`project.md`).
+- **The policies start before their table exists** and give up, if OpenCQRS starts them
+  itself. `EventHandlers` in `project.md` starts them later. Without it, the tracker's
+  bean needs `@DependsOnDatabaseInitialization`.
+- **A group that gives up** stands still while commands go on. Only the log says so. One
+  event of a type that is not registered is enough, or a short outage of the database with
+  the progress while an event is handled.
+- **The obvious health check is always "up".** An injected `List<EventHandlingProcessor>`
+  is empty, and `isRunning()` stays true after a group has given up. Take the one from
+  `project.md`, with its test.
+- **A policy that repeats one event forever** still runs. `WatchedProgress` in
+  `project.md` notices it.
 - **A limit for retries** skips the event afterwards: the read model has a hole. Keep
   the default without a limit.
 - **Events and saved progress belong together.** Delete or restore both or none.

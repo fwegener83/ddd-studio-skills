@@ -1,9 +1,9 @@
 # Code patterns for OpenCQRS
 
 The classes here compile and their tests pass with **OpenCQRS 2.0.0**,
-**EventSourcingDB 1.2.0**, Spring Boot 4.1 and Java 21. The read model was only
-compiled, and the configuration not run in this form. Copy the imports from
-here.
+**EventSourcingDB 1.2.0**, Spring Boot 4.1 and Java 21. Copy the imports from here.
+What a project needs once (build, database, configuration, health check) is in
+`project.md`.
 
 The example: a person takes a seat in a workshop. Only active members may, and
 only while a seat is left.
@@ -11,11 +11,12 @@ only while a seat is left.
 - [Events and their stored names](#events-and-their-stored-names)
 - [Addresses](#addresses)
 - [A command that depends on two addresses](#a-command-that-depends-on-two-addresses)
+- [State that several commands need](#state-that-several-commands-need)
 - [Test of a command slice](#test-of-a-command-slice)
 - [Read model and policy](#read-model-and-policy)
+- [Call another system](#call-another-system)
 - [Send a command and decide again](#send-a-command-and-decide-again)
 - [Something happens between decision and write](#something-happens-between-decision-and-write)
-- [Once per application](#once-per-application)
 
 ## Events and their stored names
 
@@ -258,6 +259,38 @@ public class OtherEvents {
 }
 ```
 
+## State that several commands need
+
+OpenCQRS finds the `@StateRebuilding` methods by the type of the state, in whatever class
+they are. So one class beside the slices is enough, and each handler only names
+`WorkshopState` as its parameter:
+
+```java
+import com.opencqrs.framework.command.CommandHandlerConfiguration;
+import com.opencqrs.framework.command.StateRebuilding;
+
+/** What the commands of a workshop decide on. */
+public record WorkshopState(int seatsLeft) {
+
+    @CommandHandlerConfiguration
+    static class Rebuilding {
+
+        @StateRebuilding
+        WorkshopState on(WorkshopAnnounced event) {
+            return new WorkshopState(event.seats());
+        }
+
+        @StateRebuilding
+        WorkshopState on(WorkshopState workshop, SeatTaken event) {
+            return new WorkshopState(workshop.seatsLeft() - 1);
+        }
+    }
+}
+```
+
+When you move the methods here, delete them in the slices. A second method for the same
+state and event is **also** applied, without a message: one seat taken then counts twice.
+
 ## Test of a command slice
 
 The fixtures come from Spring, so the module needs one class with
@@ -358,8 +391,62 @@ class Participants {
 }
 ```
 
-A policy looks the same: one group, and `commands.send(…)` in the method. Queries are
+A policy looks the same: one group, and `commands.send(…)` in the method. It goes to the
+package `policies` (see `project.md`). Queries are
 ordinary methods, the framework has nothing for them. Test both as plain Java.
+
+## Call another system
+
+The application can stop after the call and before the progress is saved. Then the same
+event is handled again, and the call is made again. For a payment that means: the customer
+pays twice. So give the other system a key that is the same each time, and let it
+recognise the repetition:
+
+```java
+import com.example.workshops.SeatTaken;
+import com.opencqrs.esdb.client.Event;
+import com.opencqrs.framework.eventhandler.EventHandling;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+@Component
+class ChargesForSeats {
+
+    private final Payments payments;
+    private final String installation;
+
+    ChargesForSeats(Payments payments, @Value("${installation}") String installation) {
+        this.payments = payments;
+        this.installation = installation;
+    }
+
+    /** The id of the stored event is the same at every attempt. A random key would be a new payment each time. */
+    @EventHandling("charges-for-seats")
+    void on(SeatTaken event, Event stored) {
+        payments.charge(installation + "-charges-for-seats-" + stored.id(), event.personId());
+    }
+
+    interface Payments {
+
+        /** @param key two calls with the same key are one payment */
+        void charge(String key, String personId);
+    }
+}
+```
+
+- If the model has an id for the operation, such as a booking number, take that. An id made
+  of person and workshop is wrong if the same person may book again after cancelling.
+- The ids of the events are numbers that start at 0 in every database. Without the name of
+  the installation, the test system and the real one use the same keys.
+- The other system has to support the key, and usually forgets it after some time. Look
+  both up. If it does not support one, ask it first whether the operation exists. If that is
+  not possible either, a person has to decide what is worse: twice or not at all.
+- Set a time limit for the call. Without one, a call that hangs stops the whole group.
+- Store the answer with a command that accepts being sent twice.
+- The group needs saved progress and belongs to itself alone: `progressOfPolicies` in
+  `project.md`.
+- A refusal ("card declined") is an answer, not an error. If the handler throws, the group
+  repeats it without end.
 
 ## Send a command and decide again
 
@@ -407,9 +494,7 @@ invariant; `ChangedMeanwhile` extends it.
 
 ## Something happens between decision and write
 
-`EventStoreInContainer` is a test configuration that starts
-`thenativeweb/eventsourcingdb:1.2.0` with Testcontainers and sets
-`esdb.server.uri`.
+`EventStoreInContainer` starts the database in a container (`project.md`).
 
 ```java
 import com.opencqrs.framework.persistence.EventRepository;
@@ -428,7 +513,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doAnswer;
 
-@SpringBootTest(properties = "opencqrs.event-handling.standard.life-cycle.auto-start=false")
+@SpringBootTest(properties = "event-handlers.auto-start=false")
 @Import(EventStoreInContainer.class)
 class SimultaneousSeatsTest {
 
@@ -461,56 +546,3 @@ For two commands at once, replace the flag by a `CountDownLatch(2)` that both co
 down and await before `callRealMethod()`. The latch holds every write, so store the
 test data before you set it. Test the opposite as well: two commands with the same
 second address and different subjects both succeed.
-
-## Once per application
-
-Progress of the policies in a database, that of the read models in memory:
-
-```yaml
-opencqrs.event-handling:
-  standard:
-    progress.tracking: in-memory   # without this line the tracker below is used for every group
-    retry.max-interval: 30s
-  groups:
-    name-of-the-policy.progress.tracking: jdbc
-```
-
-```java
-import com.opencqrs.framework.eventhandler.progress.JdbcProgressTracker;
-import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.transaction.PlatformTransactionManager;
-
-import javax.sql.DataSource;
-
-@Configuration
-class PolicyProgressConfiguration {
-
-    /**
-     * Used only by the groups that application.yaml names. They start very early. Without the second annotation the table
-     * is not there yet, and every policy gives up before the first event.
-     */
-    @Bean
-    @DependsOnDatabaseInitialization
-    JdbcProgressTracker progressOfPolicies(DataSource dataSource, PlatformTransactionManager transactions) {
-        return new JdbcProgressTracker(dataSource, transactions);
-    }
-}
-```
-
-Its table, for example in `schema.sql`:
-
-```sql
--- The table is given by the JdbcProgressTracker of OpenCQRS.
-CREATE TABLE IF NOT EXISTS EVENTHANDLER_PROGRESS (
-    GROUP_KEY    VARCHAR(100) NOT NULL,
-    PARTITION_ID BIGINT       NOT NULL,
-    EVENT_ID     VARCHAR(100) NOT NULL,
-    PRIMARY KEY (GROUP_KEY, PARTITION_ID)
-);
-```
-
-With H2 in a file, add `;WRITE_DELAY=0` to the address of the database.
-Dependencies: `com.opencqrs:framework-spring-boot-starter`, and
-`com.opencqrs:framework-test` for tests.

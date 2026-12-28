@@ -99,3 +99,26 @@ slice may rely on everything to its left.
   later slice that uses them).
 - A step the description claims but no slice shows is a **gap**, not a
   contradiction. Report it as such.
+
+## 10. What is missing
+
+The checks above compare what is there. This one asks for what is not, with the
+questions in `what-is-missing.md` (`SKILL.md` says where it is). Everything found here is
+a **gap**.
+
+- For each command, damage first: what happens the second time, and what must have
+  happened before? Read the rules of the aggregate or boundary **one by one** and ask
+  whether this command, sent again with other times in its data, would break one of them.
+  If none would be broken, it goes through twice.
+- For each command a person sends: in which later view does **this** person see the result?
+- For each decision of a person: which values does it depend on, and does the view before
+  it show them?
+- For each read model: which events of the model about the same thing does it not listen
+  to, and is that right?
+- For each rule: which scenario or refused slice breaks it? And is there a command that nothing ever
+  refuses? If the model has no scenarios yet, say so in one sentence instead of one gap per rule.
+- For each step that waits for somebody: what if nothing comes?
+
+Not a finding: a refusal that is missing in this flow but stands in a rule with a
+scenario; a question that a decided or dismissed note answers; a step that does no harm the second time,
+unless the user asked for everything.

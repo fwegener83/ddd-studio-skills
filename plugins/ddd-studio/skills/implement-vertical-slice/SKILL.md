@@ -24,8 +24,8 @@ section wins, for example about marks and notes.
   not from memory, not from the requirement text, and not from another
   implementation of the same model. Compare with those afterwards.
 - **One slice at a time.** Fetch, build, compare, mark, then the next one.
-  Building ten in one go hides from everybody what is in progress, and
-  questions to the model come too late.
+  Building ten in one go hides from everybody what is in progress. Only the reading
+  and the questions come first for all slices of an aggregate, see step 2.
 - **Never change the model**, not even where it is plainly wrong. Studio
   does not stop you; this rule does.
 - **Do not answer business questions silently.** What the slice leaves open
@@ -86,7 +86,7 @@ not run, or the answer came inline, go on in this order: anchor, main section, `
 ### 1. Fetch and check
 
 `get_vertical_slice`, and `list_notes` with the `anchorId` (then `get_note`
-where people have commented). A resolved note says what was decided: follow it.
+where people have commented).
 
 **First: whose status is it?** If `implementation` has a `ref` to another repository, or
 the project says that it does not mark in this workspace, the marks belong to other code.
@@ -109,7 +109,7 @@ code.
 |---|---|
 | no mark of your own, and not in the project's list | It was never built. Build all of it. |
 | `state` is `in-implementation` | Begun, not built. If you or this branch began it, build all of it from today's slice. If somebody else did, ask. |
-| implemented, status `current` | It is built. Say so and stop, unless the code is missing in this repository. |
+| implemented, status `current` | It is built, but `current` speaks only of the model. Read the notes resolved after `implementation.at`: an answer that differs from what was assumed has to be built. If there is none, say so and stop, unless the code is missing in this repository. |
 | implemented, status `model-changed` | Read `changes` first and build only the difference. |
 | implemented, status `not-comparable` or `weak-hint` | Compare the code with the slice, correct it if needed, mark again. |
 | implemented, status `renamed` | Follow the new names, mark again. |
@@ -119,7 +119,7 @@ code.
 **Not approved.** Write no code, no tests and no "preparation", and do not mark.
 Look into the project's instructions: do they name an exception that covers this
 slice and has not run out? Then go on, and repeat the exception in the report. If not,
-look for the open questions (step 3) and end with a message that says:
+look for the open questions (step 2) and end with a message that says:
 
 - the scenarios that lack an approval, by name, with their state: `open` (never
   approved), `incomplete` (something is missing in it; nobody can approve it before that
@@ -130,16 +130,19 @@ look for the open questions (step 3) and end with a message that says:
   command its aggregate or boundary (`aggregate.id` or `boundary.id` in the raw answer).
 - the same for slices this one cannot do without, such as the command whose
   event it reads, if they are not built here. Otherwise people approve, and you stop again.
+  One step back is enough; say that there may be more behind it.
 - that a person approves them in the web app of DDD Studio, and that you go on then.
 - the open questions. This is the best moment for them: whoever approves sees
   what the examples do not show. Put them at the slice as notes; if the project wants
   no notes, they stand here. People change the model **first** and approve afterwards,
   because a changed rule takes the approval away again.
 - where the same behaviour exists already, if the mark points to another repository.
-- another slice that is approved, but only if it helps with what the user wants.
+- another slice that is approved, but only if it helps with what the user wants, or if they
+  asked what else can be built. For that `list_vertical_slices` is enough.
 
-Order it for somebody in a hurry: first what to approve, then the questions whose answer
-would change the model, the rest in one line. Say of code elsewhere that you have
+Order it for somebody in a hurry: first that nothing is built and why, then the questions
+whose answer would change the model, to be answered before anybody approves, then what to
+approve, the rest in one line. Say of code elsewhere that you have
 not tried it. A finding may still be recorded.
 
 Do not ask "shall I build it anyway?". If the user knows that the approval is missing
@@ -159,13 +162,7 @@ cleaned up without a new approval.
 Keep `fingerprint.digest`. It names the state you build from. You need it in step 7, also
 if the model has moved on by then.
 
-### 2. Mark as in implementation
-
-`mark_vertical_slice` with `in-implementation` and the digest, so that others see it. Not
-for a slice that is already implemented: Studio refuses that. If it refuses for another
-reason, do not begin: go back to step 1.
-
-### 3. Find the open questions
+### 2. Find the open questions
 
 Ready means that Studio misses nothing it can detect. It does not mean
 complete. Go through the gaps, then through this list, and write down every
@@ -208,19 +205,62 @@ For a policy, an event handler or a system actor: must the order of messages be
 kept, what happens if the command is refused or the other system does not
 answer, and when does it run?
 
-Look for the answer in the scenarios, in the notes, in the requirements
-(`get_requirement` for those the slice belongs to), and in the project's interface
-contract, if there is one. If the contract contradicts the slice, the slice wins,
-and the contradiction is a question. A rule that stands only in the contract is
-missing in the model: follow it, and say so. What is still open goes into Studio as one
-note per question: `create_note` with canvas
-`{ view: "vertical-slices", anchorId }`, first line
-`Agent · implement-vertical-slice · question` (or `assumption`, if you went on
-with a reading), then the question, the scenario or rule it is about, and what
-you assumed. Check `list_notes` first, so that nothing is asked twice.
+**Look for the answer before you ask.** Many questions have one already, and not at the
+slice:
 
-Ask the user directly only where a wrong guess would be expensive: stored
-events, their names and identities, or money.
+| Where | How |
+|---|---|
+| the slice | its scenarios, rules and descriptions |
+| notes, resolved ones too | `list_notes` once with `view: "vertical-slices"` and once with `view: "flow"` and `view: "static"`. Look in them for your slice (`anchorId`, `targets`, or the `sliceId` that the script prints), and for its neighbours: the same aggregate, whoever sends the command, whoever writes the events it reads. `list_notes` with your `anchorId` alone, and `openNotes`, miss what was decided at a step of a flow or at a neighbour. |
+| the glossary | `get_node` of the bounded context, `ubiquitousLanguage`. A definition often holds a period, a limit or an order that no rule has. |
+| the requirement the slice belongs to | the slice does not name it: find it in `list_requirements`, then `get_requirement`, with its notes |
+| the project's interface contract, if there is one | |
+
+A resolved note says what was decided: follow it, unless it says that it is for later. If
+one of these contradicts the slice, the slice wins, and the contradiction is a question. A
+rule that stands only in the interface contract is missing in the model: follow it, and say
+so in the report. A rule that stands only in the glossary or a requirement may be meant for
+later, and nobody has approved an example of it: ask, and do not build it on your own.
+
+**Then ask, before you build.** What is still open goes to the slice, all of it now: one
+note for each question, also when several came up together, so that people can answer them
+one by one. "I assumed three things" is three notes. `create_note` with canvas
+`{ view: "vertical-slices", anchorId }`:
+
+```
+Agent · implement-vertical-slice · question
+May a member return a book on behalf of somebody else?
+
+Example: Ms Hill brings back the book that Mr Ford borrowed.
+I assumed: yes, whoever brings it. Nothing is recorded about who it was.
+
+Technical: command return-copy, no scenario shows it
+```
+
+- Write for somebody who knows the business and not the code, in the language of the model,
+  with the words of its glossary and an example. Words such as command, event or
+  idempotent, and names of scenarios, stand only in the last line.
+- "I assumed" is the most useful line: many answers are then only a yes. Choose the reading
+  that is easiest to turn back.
+- Wait for the answer only if your assumption, should it be wrong, stores something that
+  is hard to change (an event, its name, its identity), lets money out, or cannot be undone.
+  Ask the user directly, and do not begin this slice until it is answered. An assumption
+  that only refuses more than needed is safe: go on.
+- A question about two slices is one note, with the other command as a target, so that it is
+  found from there too.
+
+**Several slices of one aggregate or boundary?** Read all you are to build before you
+build the first: they share one state, and a later one can ask for something that the
+first one has to store. `get_model_overview` shows which commands belong together. Read the
+first slice whole and the others with `slice_digest.py --short`, which leaves out what
+they share: state, events, and how the state changes. Collect the questions of all of them
+and ask them together. Then build one after the other.
+
+### 3. Mark as in implementation
+
+`mark_vertical_slice` with `in-implementation` and the digest, so that others see it. Not
+for a slice that is already implemented: Studio refuses that. If it refuses for another
+reason, do not begin: go back to step 1.
 
 ### 4. Look at the project
 
@@ -276,7 +316,7 @@ a test fail each time, and undo it; commit or stage before you begin. If no scen
 fails, write a test for it and ask
 for an example in the model. These are the mistakes that report nothing.
 
-If a business question comes up, go back to step 3. If the model is changed because of it,
+If a business question comes up, go back to step 2. If the model is changed because of it,
 fetch the slice again and go back to step 1: a changed rule or scenario needs a new
 approval, and until then you stop, unless a written exception still covers the slice.
 
@@ -287,12 +327,36 @@ approval, and until then you stop, unless a written exception still covers the s
    sentence by sentence. A half sentence without code is a finding.
 3. If the user or the project asks for a review by an agent, give it to a fresh
    one with the slice and the code, without your reasoning.
-4. `mark_vertical_slice` with `implemented`, the digest you built from, and as `ref` the
-   link to the pull request. Mark when the code is there and the tests pass. If the project wants it only after the merge, follow the project.
+4. Read the notes of the slice again; people may have answered while you built. An answer
+   that differs from your assumption changes the code and its tests first. An
+   assumption nobody has answered does not hold you back, but the report names it. Do not
+   resolve a note yourself.
+5. `mark_vertical_slice` with `implemented`, the digest you built from, and as `ref` the
+   link to the pull request. Mark when the code is there and the tests pass. If the project
+   wants it only after the merge, follow the project.
    If the project keeps a list instead of marks, add a row there: slice, anchor id,
    digest, pull request or commit, and whether it was built without approval.
-5. After a mark, read the answer: the status must be `current`. If it is `model-changed`, the
+6. After a mark, read the answer: the status must be `current`. If it is `model-changed`, the
    model moved while you worked. Say so.
+
+### 8. After the last slice of a flow: play the whole path
+
+Slices that pass on their own can still fail together. `list_slices` with the `flowId`
+gives the steps and their `order`. When all are built, except steps that only tell what
+happened before (put their data in), start the application with its real store and go
+through the flow once:
+
+1. Take the steps in order, with the values of the flow, through the interface that people
+   and other systems use. Policies do their part themselves; do not send their commands.
+2. Stop the application at least once where a policy or another system still has to
+   act, start it again, and go on. If the store keeps events only in memory, say that this
+   could not be tried.
+3. After each step, compare what the read models show with the flow. After a
+   restart they show the same, and nothing was sent or paid a second time.
+
+Make an automated test of it if the project has a place for one. What fails is
+repaired like any other mistake. This check is technical: it shows that the parts work
+together, not that people accept the result. Do not report it as an acceptance.
 
 ## Findings
 
@@ -326,8 +390,16 @@ Tests not from the model: <list>
 Result: <tests run, failures>; code: <packages, endpoint>
 Broken on purpose to see a test fail: <what, which test>
 
-## Questions for the people who own the model
-1. <question> — assumed: <reading> — note: <created | report only>
+## Open assumptions in this code
+1. <question, in words of the business> — assumed: <reading> — note: <created | report only>
+
+(or: none. Every slice marked as implemented names here what nobody has answered yet.)
+
+## Answers followed that are not in the slice
+- <answer> — <note, glossary, requirement or contract>
+
+## Whole path
+<flow, steps, where restarted, result | not yet: <slices that are missing>>
 
 ## Findings
 - <title> — <file, or the finding itself> (or: none)

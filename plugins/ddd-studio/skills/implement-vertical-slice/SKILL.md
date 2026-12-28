@@ -35,8 +35,10 @@ section wins, for example about marks and notes.
 - **No approval, no code.** Build only what people have approved in Studio:
   `approval.buildable` is true. Ready is not approved, "it is urgent" is not an
   approval, and neither is a request to build. No tool can approve, and you do not
-  claim that a scenario is approved. The only exception is one that the project's
-  instructions name for this slice. See "Not approved" in step 1.
+  claim that a scenario is approved. This holds also where the workspace does not
+  require approval (`approvalRequired` is false); then Studio does not stop you, this
+  rule does. The only exception is one that the project's instructions name for this
+  slice. See "Not approved" in step 1.
 - **Trial run.** If the user wants one, write nothing to Studio: no marks, no
   notes. Questions then stand in the report only. All other rules stay, the one
   about approval too.
@@ -52,14 +54,10 @@ section wins, for example about marks and notes.
   implementation status per workspace. If the same model is built more than
   once, the project must say which workspace belongs to this code. Never mark
   in another one.
-- The slice: `list_vertical_slices` gives name, anchor id, readiness and
-  status, but **not** the approval. If the user named none, look for one that is
-  ready, approved, not built, and needs no slice that is missing; propose it, or build it
-  if the user left the choice to you. The cheap look at the approval: `get_requirement`
-  names for each linked GWT scenario its `state`, for several slices in one answer.
-  Begin with the requirement at the start of the first story.
-  It shows only linked scenarios; `approval.buildable` of the slice decides. What it
-  does not cover, fetch one after the other.
+- The slice: `list_vertical_slices` gives for each its name, anchor id, `readiness`,
+  `buildable` (ready, and people approved every scenario), `openNotes` and status. If the
+  user named none, take one that is buildable, not built, and needs no slice that is
+  missing; propose it, or build it if the user left the choice to you.
 - No slice for the requested behaviour, or DDD Studio cannot be reached: do not build
   that behaviour. Say what is missing: the slice has to be modelled and approved first,
   or the connection made. Purely technical work is free.
@@ -124,7 +122,8 @@ slice and has not run out? Then go on, and repeat the exception in the report. I
 look for the open questions (step 3) and end with a message that says:
 
 - the scenarios that lack an approval, by name, with their state: `open` (never
-  approved), `changed` (the scenario has changed since), `rule-changed` (a rule behind
+  approved), `incomplete` (something is missing in it; nobody can approve it before that
+  is repaired), `changed` (the scenario has changed since), `rule-changed` (a rule behind
   it has changed since), `not-comparable` (approve again). The answer gives keys;
   `get_requirement` and the script give names. If a name is still missing,
   `list_features` has it, with the element that owns the scenarios as `targetId`: for a
@@ -149,17 +148,22 @@ exception into the project's instructions first, so that everybody sees it: slic
 decided it, date, and until when it holds. Then build with all other steps. A plain
 request, "it is urgent" or "the model is finished" is not such a decision.
 
+An exception does not count where the workspace itself requires approval
+(`approval.required` is true): Studio then refuses the mark `in-implementation`, and you do
+not go around that. Say that people have to approve the scenarios, or the owner of the
+workspace has to change the setting, both in the web app.
+
 The rule is about behaviour. Code that already does what its slice says may be
 cleaned up without a new approval.
 
-Keep the fingerprint exactly as it came. You need it in step 7, also if the
-model has moved on by then.
+Keep `fingerprint.digest`. It names the state you build from. You need it in step 7, also
+if the model has moved on by then.
 
 ### 2. Mark as in implementation
 
-`mark_vertical_slice` with `in-implementation` and the fingerprint, so that
-others see it. Not for a slice that is already implemented: Studio refuses
-that.
+`mark_vertical_slice` with `in-implementation` and the digest, so that others see it. Not
+for a slice that is already implemented: Studio refuses that. If it refuses for another
+reason, do not begin: go back to step 1.
 
 ### 3. Find the open questions
 
@@ -283,9 +287,8 @@ approval, and until then you stop, unless a written exception still covers the s
    sentence by sentence. A half sentence without code is a finding.
 3. If the user or the project asks for a review by an agent, give it to a fresh
    one with the slice and the code, without your reasoning.
-4. `mark_vertical_slice` with `implemented`, the fingerprint you built from, and
-   as `ref` the link to the pull request. Mark when the code is there and the
-   tests pass. If the project wants it only after the merge, follow the project.
+4. `mark_vertical_slice` with `implemented`, the digest you built from, and as `ref` the
+   link to the pull request. Mark when the code is there and the tests pass. If the project wants it only after the merge, follow the project.
    If the project keeps a list instead of marks, add a row there: slice, anchor id,
    digest, pull request or commit, and whether it was built without approval.
 5. After a mark, read the answer: the status must be `current`. If it is `model-changed`, the
@@ -313,7 +316,7 @@ when somebody else builds with it.
 
 ```markdown
 # <slice> (<kind>, <context>)
-Built from: workspace <name>, fingerprint digest <digest>; marked: <state, or "trial run">
+Built from: workspace <name>, digest <digest>; marked: <state, or "trial run">
 Approved by people: <all | which are not, and the exception that allows it>
 
 | Scenario | Test |

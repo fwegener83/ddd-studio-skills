@@ -8,8 +8,8 @@ list of text blocks that Claude Code saves when an answer is too long.
 Nothing is interpreted: ids are replaced by names, schemas are written on one
 line. Left out are the variables, parts, key and ref of the gaps, and the feature
 and source of a scenario. Every other top-level key of the answer is printed,
-also one this script does not know; "none" means that the key has no content. The fingerprint comes last,
-unchanged, for mark_vertical_slice.
+also one this script does not know; "none" means that the key has no content. The fingerprint comes last;
+mark_vertical_slice takes its digest.
 """
 import json
 import sys
@@ -173,7 +173,7 @@ def main():
     if data.get("implementation"):
         print("\n## implementation")
         show(readable(data["implementation"], names))
-    print("\n## fingerprint, pass it unchanged to mark_vertical_slice")
+    print("\n## fingerprint; mark_vertical_slice takes its digest")
     print(json.dumps(data.get("fingerprint"), ensure_ascii=False))
 
 

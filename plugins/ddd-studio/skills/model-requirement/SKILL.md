@@ -1,6 +1,6 @@
 ---
 name: model-requirement
-description: Turn requirement scenarios into a model in DDD Studio - one scenario at a time to aggregates, commands, events, read models and a flow with example data, asking for each command when it is refused, what happens the second time, what must have happened before, and where the person sees the result. Also works feedback and decided notes into an existing flow. Use when requirements and bounded contexts exist and somebody asks to "model UC-001", "make a flow from the requirement", "modellier die Anforderung", "mach daraus einen Flow", or "work the feedback into the flow". Proposes first and writes after a yes. It does not cut contexts, approve scenarios or write code.
+description: Turn requirement scenarios into a model in DDD Studio - one scenario at a time to aggregates, commands, events, read models and a flow with example data, asking for each command when it is refused, what happens the second time, what must have happened before, and where the person sees the result. Also works feedback and decided notes into an existing flow. Use when requirements and bounded contexts exist, or when people choose to start directly with a flow, and somebody asks to "model UC-001", "make a flow from the requirement", "modellier die Anforderung", "mach daraus einen Flow", or "work the feedback into the flow". Proposes first and writes after a yes. It does not divide a large business into contexts, approve scenarios or write code.
 ---
 
 # Model a requirement
@@ -56,7 +56,10 @@ and the section "Which shape for a decision" in `flows-and-slices` answer it.
 - The project's written sources, if it names any.
 
 Stop and say what is missing if there is no bounded context (`propose-context-cut`) or
-no requirement (`derive-requirements`). An open note that the scenario hangs on: model
+no requirement (`derive-requirements`), **unless the user has chosen to start without them**. Then
+"Without the step before" in `find-next-step` says what takes their place. If the user just asks for a flow and nothing is
+there yet, say in one sentence what is given up without requirements, and go that way. If there are requirements but neither
+a context nor a board, propose one context in the proposal, with a name from the business. An open note that the scenario hangs on: model
 the rest, leave that part out, and say so.
 
 ## Steps
@@ -104,7 +107,7 @@ questions. Answers change the proposal; open questions do not stop the rest.
 ### 7. Write
 
 1. `save_version` if the model is not empty.
-2. Aggregates with their rules, events, commands with data and decisions, read models with
+2. The context, if it was part of the proposal. Aggregates with their rules, events, commands with data and decisions, read models with
    projection rules, queries, actors, policies.
 3. The flow, step by step from left to right, each with description and example data.
    For a command that depends on what happened before, name those earlier events
@@ -129,7 +132,8 @@ questions. Answers change the proposal; open questions do not stop the rest.
 Run `check-flow-data` on the flow, all its checks, as a report. Repair what is your own mistake, and turn the rest into questions.
 Then mark the deciding steps as test cases (`setAsScenario`), not every repetition. Marking comes
 last because a wrong value in a marked step is a wrong test. Now the features
-exist, so add the refusals the flow does not tell with `add_scenario`. A clean
+exist, so add the refusals the flow does not tell with `add_scenario`. If a requirement scenario tells such a refusal, link it
+(`link_requirement`), and say in the report which scenarios belong to no requirement: whoever approves there does not see them. A clean
 `validate_model` is not enough after that. Look at three places:
 
 - `notDerived` in `validate_model`: marked steps that yield no scenario,
@@ -140,7 +144,7 @@ exist, so add the refusals the flow does not tell with `add_scenario`. A clean
 
 Report what was written, and that people now read and approve the scenarios in Studio. Name the
 commands with open questions, and say that these are to be answered **before** approving: notes at a flow
-do not count in `openNotes` of `list_vertical_slices`, so such a step looks finished there.
+do not count in `openNotes` of `list_vertical_slices`, only in `openNotesElsewhere`, so such a step is easily taken for finished.
 
 ## Working in feedback
 

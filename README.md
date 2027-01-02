@@ -171,7 +171,12 @@ proposal are not tested.
 
 `find-next-step` was walked through by its author, by hand, on five existing workspaces: only a
 board, a flow without requirements, open questions before approval, a changed model, and a path that is
-built. No fresh agent has used it yet, and the start in an empty workspace is not tried.
+built. Then two fresh agents used it in empty workspaces, with a made-up user. One began with requirements and wrote two of them,
+the other began with a flow and came as far as scenarios that wait for approval. Neither suggested to catch up on a
+Big Picture. What left them alone was added afterwards. A third then
+continued from the requirements, also up to scenarios that wait for approval, and a fourth was asked for a flow without a
+word about the way and got as far as its proposal. Two small corrections to `model-requirement` came after that.
+Building from such a start is not tried.
 
 `challenge-context-cut` comes from the
 [library-example](https://github.com/fwegener83/library-example) tutorial,

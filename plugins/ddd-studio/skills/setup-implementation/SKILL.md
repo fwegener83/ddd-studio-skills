@@ -23,7 +23,9 @@ nothing to Studio.
 - Read `CLAUDE.md` and `AGENTS.md`. If there is a "DDD Studio" section, keep
   what it says, and propose only what is missing or contradicts it.
 - The workspace: the one the user names, otherwise `list_workspaces` and ask. Then
-  `list_vertical_slices`. If its slices are marked as implemented and `ref` points to
+  `list_vertical_slices`. `approvalRequired` says whether Studio itself refuses to begin a
+  slice nobody approved; if it is false, mention that the owner can switch it on in the
+  web app. If its slices are marked as implemented and `ref` points to
   another repository, that status belongs to other code (row "Status" in step 2).
 - Which framework does the code use, or shall it use, and is there a skill for it
   (`vertical-slice-to-axon`, `vertical-slice-to-opencqrs`)?
@@ -115,12 +117,9 @@ or the user says otherwise.
 
 Say which slices can be built now. "Not built" means: not marked as implemented, or, if
 the status belongs to other code, not in the list of this repository.
-`list_vertical_slices` tells which slices are ready, not which are approved. The cheap
-look: `get_requirement` for the requirements the user names, or the first ones; it gives
-the approval `state` of each linked GWT scenario, for several slices in one answer. For
-slices without a requirement only `get_vertical_slice` tells; its answers are long, so
-look at five at most. Name first what needs no other slice. A command that
-starts something comes before a read model that shows it.
+`list_vertical_slices` tells it for every slice: `buildable` means ready, and approved by
+people. One that is ready and not buildable waits for approval. Name first what needs no
+other slice. A command that starts something comes before a read model that shows it.
 
 Do not start to build. That is a request of its own.
 
@@ -130,7 +129,7 @@ Do not start to build. That is a request of its own.
 Rules written to: <file>; workspace <name>
 Different from the default: <none | what, and who decided it>
 Can be built now: <slices>
-Waiting for approval by people, among those looked at: <slices, number of scenarios>
-Not looked at: <number>
+Waiting for approval by people: <slices>
+Not ready, to be repaired in the model: <slices>
 Missing: <plugins, connection, copy of the workspace>
 ```

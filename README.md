@@ -12,7 +12,7 @@ people.
 | `challenge-context-cut` | Challenges an existing cut and context map: language, ownership of rules, dependency cycles, scenarios, mapping patterns. Findings with evidence and alternatives. | Before anything is built on the cut, and whenever it changes. |
 | `check-flow-data` | Reads a flow as a story and checks that its example data can all be true together: identities, times, quantities, invariants, policy conditions, read-model rows. | Before slices become test scenarios, or whenever a flow's examples change. |
 | `setup-implementation` | Agrees once per repository how it is built from Studio, and writes that into the project's `CLAUDE.md`: which workspace, only what people approved, where questions and findings go, when a slice counts as implemented. | Before the first slice is built, or when agents build slices nobody approved. |
-| `implement-vertical-slice` | Takes one Vertical Slice from Studio to tested code: fetch, check, ask what is open, turn every scenario into a test, build, compare, mark as implemented. Stops if people have not approved the scenarios. For every technology. | A slice is ready and its scenarios are approved. |
+| `implement-vertical-slice` | Takes one Vertical Slice from Studio to tested code: fetch, check, look for answers and ask what is open before building, turn every scenario into a test, build, compare, mark as implemented, and play the whole path after the last slice of a flow. Stops if people have not approved the scenarios. For every technology. | A slice is ready and its scenarios are approved. |
 | `clear-agent-notes` | Removes the notes that the skills about requirements, cut and flow published, and only those. | Before a demo or a fresh run. |
 
 Two more plugins say how the parts of a slice look in one technology. Install the
@@ -135,8 +135,13 @@ decided; one chose an approved command and built it. After the skills had been c
 their findings, fresh agents repeated the stop and the build. A review corrected the text
 once more, mainly what to do with slices that are begun or built already; after
 that only the stop was tried again. Not tried: OpenCQRS in an empty
-project, marks and notes written to DDD Studio, and whether a session loads the skill
+project, marks and notes written to DDD Studio, playing a whole path through the running
+application, and whether a session loads the skill
 from `CLAUDE.md` on its own (the agents were told what a session knows at its start).
+Settling questions before building was tried up to the first line of code, on three slices
+of one aggregate: the agent found most of its answers in notes and the glossary, and
+three questions were left. The lookup of notes was simplified after that run and was not
+tried again by an agent.
 `derive-requirements` was tried on the small
 demo board, up to the proposal.
 

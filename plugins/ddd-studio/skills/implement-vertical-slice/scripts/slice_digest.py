@@ -1,19 +1,26 @@
 #!/usr/bin/env python3
 """Print a Vertical Slice from DDD Studio in a form that is short enough to read.
 
-Usage: slice_digest.py <file>
+Usage: slice_digest.py [--short] <file>
 
 <file> holds the answer of get_vertical_slice, either the JSON itself or the
 list of text blocks that Claude Code saves when an answer is too long.
 Nothing is interpreted: ids are replaced by names, schemas are written on one
 line. Left out are the variables, parts, key and ref of the gaps, and the feature
-and source of a scenario. Every other top-level key of the answer is printed,
-also one this script does not know; "none" means that the key has no content. The fingerprint comes last,
-unchanged, for mark_vertical_slice.
+of a scenario. Every other top-level key of the answer is printed,
+also one this script does not know; "none" means that the key has no content. The fingerprint comes last;
+mark_vertical_slice takes its digest.
+
+--short is for the further slices of an aggregate or boundary whose first slice you
+have read whole. It leaves out what they share: the state, the events, and the gaps about how
+events change the state. Read the slice whole before you build it.
 """
 import json
 import sys
 
+SHARED = ("formatVersion", "aggregate", "boundary", "events", "evidenceScenarios", "evidenceCommands",
+          "valueObjects", "domainServices", "externalSystems", "fingerprint")
+SHARED_GAPS = ("evolve", "event-stream")
 LAST = ("scenarios", "gaps", "approval", "implementation", "fingerprint")
 
 
@@ -107,7 +114,9 @@ def plain(value):
 def show_scenarios(scenarios, names):
     for entry in scenarios:
         scenario = readable(entry.get("scenario"), names)
-        origin = "derived from a flow" if entry.get("source") else "written"
+        source = entry.get("source") or {}
+        place = "".join(f", {key} {source[key]}" for key in ("sliceId", "pointId") if source.get(key))
+        origin = f"derived from a flow{place}" if source else "written"
         print(f"\n### {scenario.pop('name', '?')} ({origin})")
         order = ("description", "given", "when", "then")
         show({key: scenario[key] for key in order if scenario.get(key)})
@@ -146,9 +155,13 @@ def show_gaps(gaps, names):
 
 
 def main():
-    if len(sys.argv) != 2:
+    arguments = sys.argv[1:]
+    short = "--short" in arguments
+    if short:
+        arguments.remove("--short")
+    if len(arguments) != 1:
         sys.exit(__doc__)
-    data = load(sys.argv[1])
+    data = load(arguments[0])
     names = {}
     collect_names(data, names)
 
@@ -156,7 +169,7 @@ def main():
     print(f"# {anchor.get('name')} ({anchor.get('kind')})")
     print(f"anchorId: {anchor.get('id')}")
     for key, value in data.items():
-        if key == "anchor" or key in LAST:
+        if key == "anchor" or key in LAST or short and key in SHARED:
             continue
         print(f"\n## {key}")
         if value in ([], {}, None):
@@ -166,14 +179,18 @@ def main():
     print("\n## scenarios")
     show_scenarios(data.get("scenarios", []), names)
     print("\n## gaps: what the model leaves to you")
-    show_gaps(data.get("gaps", []), names)
+    show_gaps([gap for gap in data.get("gaps", []) if not short or gap.get("kind") not in SHARED_GAPS], names)
     if data.get("approval"):
         print("\n## approval")
         show_approval(data["approval"], data.get("scenarios", []))
     if data.get("implementation"):
         print("\n## implementation")
         show(readable(data["implementation"], names))
-    print("\n## fingerprint, pass it unchanged to mark_vertical_slice")
+    if short:
+        left_out = ", ".join(key for key in data if key in SHARED)
+        print(f"\nLeft out: {left_out}, gaps of kind {', '.join(SHARED_GAPS)}. Read the slice without --short before you build it.")
+        return
+    print("\n## fingerprint; mark_vertical_slice takes its digest")
     print(json.dumps(data.get("fingerprint"), ensure_ascii=False))
 
 

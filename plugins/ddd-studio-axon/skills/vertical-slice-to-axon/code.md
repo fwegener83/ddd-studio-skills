@@ -17,6 +17,8 @@ only while a seat is left.
 - [Policy](#policy)
 - [Send a command and decide again](#send-a-command-and-decide-again)
 - [Two commands at the same moment](#two-commands-at-the-same-moment)
+- [The event is stored under its tag](#the-event-is-stored-under-its-tag)
+- [First slice in an empty project](#first-slice-in-an-empty-project)
 - [Once per application](#once-per-application)
 
 ## Events
@@ -490,9 +492,60 @@ class SimultaneousSeatsTest {
 The second test covers a change between decision and write that is no competing command,
 here the end of a membership.
 
+## The event is stored under its tag
+
+In the running application, for each event that a slice writes for the first time. Put it into a class with `@SpringBootTest`:
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+import org.axonframework.eventsourcing.eventstore.EventStorageEngine;
+import org.axonframework.eventsourcing.eventstore.SourcingCondition;
+import org.axonframework.messaging.core.QualifiedName;
+import org.axonframework.messaging.eventhandling.EventMessage;
+import org.axonframework.messaging.eventstreaming.EventCriteria;
+import org.axonframework.messaging.eventstreaming.Tag;
+import org.springframework.beans.factory.annotation.Autowired;
+
+    @Autowired
+    EventStorageEngine store;
+
+    private List<Object> announcedAs(String workshopId) {
+        var criteria = EventCriteria.havingTags(Tag.of(WorkshopAnnounced.WORKSHOP_ID, workshopId))
+                                    .andBeingOneOfTypes(new QualifiedName(WorkshopAnnounced.class));
+        var found = new ArrayList<Object>();
+        var stream = store.source(SourcingCondition.conditionFor(criteria));
+        for (var entry = stream.next(); entry.isPresent(); entry = stream.next()) {
+            EventMessage message = entry.get().message();
+            if (message.payload() instanceof WorkshopAnnounced event) { // the last entry is no event
+                found.add(event);
+            }
+        }
+        return found;
+    }
+```
+
+Expect the event for its own id, and nothing for another one.
+
+## First slice in an empty project
+
+Tried with one module per bounded context and one that starts them. Take only what the
+slice needs:
+
+| What | Where | From when on |
+|---|---|---|
+| parent `spring-boot-starter-parent` 4.1, versions of `axon-spring-boot-starter` and `axon-test` in `dependencyManagement` | root POM | the first slice |
+| `axon-spring-boot-starter`, `spring-boot-starter-webmvc`; for tests `axon-test`, `spring-boot-starter-test` | module of the context | the first slice |
+| the contexts; for tests `spring-boot-starter-webmvc-test`; the `spring-boot-maven-plugin` | module of the application | the first slice |
+| package `event` of the context for events, one package per slice for everything else | module of the context | the first slice |
+| `Commands` and a common type for refusals | a small module that all contexts may use | the first rule that depends on earlier events |
+| `TokenStore` | application | the first `@EventHandler` |
+
+A module for a context comes with its first slice, not before.
+
 ## Once per application
 
-- A `TokenStore` bean. For events in memory:
+- A `TokenStore` bean, as soon as there is an `@EventHandler`. For events in memory:
   `new org.axonframework.messaging.eventhandling.processing.streaming.token.store.inmemory.InMemoryTokenStore()`.
 - The system property `axoniq.update-checker.disabled=true`, set before
   `SpringApplication.run`, if no data may go to AxonIQ.

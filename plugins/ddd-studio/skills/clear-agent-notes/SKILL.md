@@ -26,9 +26,10 @@ not remove them. This skill does, and nothing else.
   you will delete, per canvas, and wait for a yes. Deleting cannot be
   undone. If the user already said to go ahead, announce the counts and
   delete in the same turn.
-- **Questions from an implementation stay.** Notes marked
-  `Agent · implement-vertical-slice` say what the code assumes. Delete them only
-  if the user names them.
+- **Questions from modelling and implementation stay.** Notes marked
+  `Agent · model-requirement` say what the model leaves open, those marked
+  `Agent · implement-vertical-slice` what the code assumes. Without them both look
+  settled. Delete them only if the user names them.
 - **Nothing else changes.** No cards, nodes, mappings, slices or versions.
 
 ## Steps
@@ -43,7 +44,7 @@ not remove them. This skill does, and nothing else.
    map, flow, requirement), and the notes with comments or votes, if any.
 4. Delete with `delete_note`, one by one.
 5. `list_notes` again and report: deleted, kept (with the reason), and
-   that the remaining notes are from people, or questions from
+   that the remaining notes are from people, or questions from `model-requirement` and
    `implement-vertical-slice`, which stay on purpose.
 
 If the user restricts it ("only the flow notes", "only check-flow-data"),

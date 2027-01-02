@@ -7,7 +7,7 @@ people.
 
 | Skill | What it does | When |
 |---|---|---|
-| `derive-requirements` | Reads a Big Picture and proposes first requirements, one per user goal, each traced to cards, with open questions instead of guesses. Writes them to Studio after a yes. | A Big Picture exists, requirements do not. |
+| `derive-requirements` | Reads a Big Picture and proposes first requirements, one per user goal, each traced to cards. Asks every scenario by when and who has to be told, and lists open questions instead of guesses. Also reads Domain Stories and an existing cut. Writes them to Studio after a yes. | A Big Picture exists, requirements do not. |
 | `propose-context-cut` | Reads a Big Picture Event Storming board and proposes two or three alternative cuts into bounded contexts, each boundary backed by heuristics and the cards they rest on. | A Big Picture exists, the cut does not. |
 | `challenge-context-cut` | Challenges an existing cut and context map: language, ownership of rules, dependency cycles, scenarios, mapping patterns. Findings with evidence and alternatives. | Before anything is built on the cut, and whenever it changes. |
 | `check-flow-data` | Reads a flow as a story and checks that its example data can all be true together: identities, times, quantities, invariants, policy conditions, read-model rows. | Before slices become test scenarios, or whenever a flow's examples change. |

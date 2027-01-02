@@ -61,6 +61,9 @@ other flows, and say for each: it changes the view, or it does not, because … 
 makes a row appear, what changes it, and what makes it go away. A view that misses one event does
 not look wrong, it looks old.
 
+If **no** event supplies a field, such as the rooms and their seats, ask who enters and changes it. "It is fixed" is an
+answer. Otherwise a command is missing.
+
 ## For each rule
 
 **7. Does an example break it?** A rule that no scenario breaks is not tested, and code

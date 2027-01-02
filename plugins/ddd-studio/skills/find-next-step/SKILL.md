@@ -59,8 +59,11 @@ Then, in the workspace:
 - `list_requirements`: stage and `nextSteps` for each requirement scenario
 - `list_vertical_slices`: `readiness`, `buildable`, `implementation`, `approvalRequired`. The answer
   can be very long. If it was saved to a file, filter it by these fields instead of reading it whole.
+  `openNotesElsewhere` counts open notes about the slice that `openNotes` does not. `missingBefore` names what has to be
+  built before it makes sense.
 - `list_notes` with `status: "open"`, over the whole workspace. `openNotes` at a requirement or a Vertical
-  Slice leaves out the notes at a flow, on the context map and on a board.
+  Slice leaves out the notes at a flow, on the context map and on a board. Long notes come shortened;
+  `get_note` has the rest.
 - `list_flows`; `get_model_overview` for the bounded contexts; `list_sketch_boards`
 
 ### 2. Nothing there yet: find the entry
@@ -68,12 +71,15 @@ Then, in the workspace:
 "Nothing" means no requirement, no flow, no board with content and no bounded context. A new workspace
 already contains a domain; that alone is still nothing.
 
-If the user has already named an entry ("I want to start with a flow"), take it. Do not ask why.
+If the user has already named an entry ("I want to start with a flow"), take it. Do not ask why,
+and do not offer the other entries again.
 
-Otherwise ask one question: *What is to be built, and who knows the business: one person, or
+Otherwise ask one question, unless the user has already answered it: *What is to be built, and who knows the business: one person, or
 several departments that see it differently?* The answer decides between the rows above. Recommend one entry
 with the reason, name the other two in one line, and let the user choose. If you cannot
-tell, recommend the Big Picture for something large and requirements for the rest.
+tell, recommend the Big Picture for something large and requirements for the rest. Say in plain words what each
+entry means; the names tell a layperson nothing. The format of step 4 is not for this case: say what you recommend, and ask
+for what the first step needs in the same message.
 
 ### 3. Something there: find the position
 
@@ -91,7 +97,7 @@ a flow or a slice, look only at that.
 | a flow whose slices have `readiness.defects`, often because no step is marked as a test case yet | `check-flow-data` first, because a wrong value in a marked step becomes a wrong test. Then mark the steps and repair the rest with `model-requirement`, step 8 | agent |
 | a requirement scenario that is `modeled`, `specified` or `approved` with `nextSteps` above 0 | `get_requirement`, and take the first entry of `next`. It says who does it. | as `by` says |
 | all slices of a flow implemented and `current` | play the whole path (`implement-vertical-slice`, step 8). If that is done, people click through the application and accept it. Then choose the next scenario. | agent, then person |
-| requirement scenarios, but no bounded context | `propose-context-cut` if there is a board, otherwise ask the people | agent, then person |
+| requirement scenarios, but no bounded context | `propose-context-cut` if there is a board; otherwise propose the first context yourself, see "Without the step before" | agent, then person |
 | contexts somebody has just cut, nothing modeled on them | `challenge-context-cut`, if there are two or more | agent |
 | requirement scenarios that are only `described` or `sketched` | people choose **one**, then `model-requirement` | person, then agent |
 | a board or a Domain Story, and nothing else | open questions on the board first, then `derive-requirements` for a Big Picture. A Domain Story alone is a single case: it can become a flow. | person, then agent |
@@ -103,7 +109,8 @@ Read with judgement:
 - **Not every open note blocks.** Some are hints, some say themselves that they can wait, and
   some have their answer in the comments (`get_note`). A note counts as an open question only if its
   answer could change what is approved or built next. Name the one whose wrong answer costs most, and only the
-  number of the rest.
+  number of the rest. If the people cannot answer it yet, say what waits for it, and go on with the questions they can answer
+  and with the slices that no open question touches.
 - **A defect at a slice nobody works on** is one line, not the next step. If everything around it is built, it was
   probably left for later: ask, do not repair it.
 - **`current` speaks only of the model.** Before you call a path finished, look at the notes resolved after
@@ -140,12 +147,20 @@ stop does not apply. All their other rules do.
 
 **Requirements without a board.** Use the rules, the questions and the proposal format of `derive-requirements`,
 with what people say or a document they name as the source instead of the cards. Quote it where the skill
-quotes a card. What neither says is a question. Do not make a board out of it afterwards.
+quotes a card, and leave out `link_requirement`. What neither says is a question. Do not make a board out of it afterwards.
+Three things a board would have shown, so ask for them:
+- how it goes today, from start to end, and what goes wrong,
+- what shall be different with the application: who does what themselves from then on,
+- where the things come from that the story takes for granted, such as the tools that can be borrowed.
+
+Then the first context. For a small application propose **one**, with a name from the business, and say in plain words
+what it is. After the yes, `model-requirement` creates it together with the first flow. Recommend the main scenario
+of the most important goal to begin with. Open questions that do not touch this scenario do not hold it back.
 
 **A flow without a requirement.** Use `model-requirement`, with the story the user tells in place of the
-requirement scenario. Ask for one concrete case from start to end, with real values, and write it down as the
-text you work from. Leave out `link_requirement`; put notes that would go to the requirement under the
-step of the flow. If there is no bounded context, ask for the name of one and use it.
+requirement scenario. Ask for one concrete case from start to end in which all goes well, with real values, and keep the user's words in
+the description of the flow: they are the source. Leave out `link_requirement`; put notes that would go to the requirement under the
+step of the flow. If there is no bounded context, propose the name of one and create it after the yes.
 The questions about each command are more important here, not less, because no
 earlier step has asked any of them.
 
@@ -155,7 +170,7 @@ their stage. The code does not need them: `list_vertical_slices` shows approval 
 ## Keep the choice
 
 If the project differs from the recommended way for good, offer once to put it into the "DDD Studio" section of its
-`CLAUDE.md`, so that nobody is asked again. Only these lines, and only the ones that differ:
+`CLAUDE.md`, so that nobody is asked again. A good moment is when the first requirements or the first flow stand. Only these lines, and only the ones that differ:
 
 ```markdown
 - Way: we start with <requirements | a flow>. No Big Picture, decided by <who> on <date>.

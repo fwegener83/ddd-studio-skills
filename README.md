@@ -7,6 +7,7 @@ people.
 
 | Skill | What it does | When |
 |---|---|---|
+| `find-next-step` | Shows where a project stands and names one next step with the skill for it. For a new project it helps to choose where to start. Reads only. | At the start, and whenever it is unclear what comes next. |
 | `derive-requirements` | Reads a Big Picture and proposes first requirements, one per user goal, each traced to cards, with open questions instead of guesses. Writes them to Studio after a yes. | A Big Picture exists, requirements do not. |
 | `propose-context-cut` | Reads a Big Picture Event Storming board and proposes two or three alternative cuts into bounded contexts, each boundary backed by heuristics and the cards they rest on. | A Big Picture exists, the cut does not. |
 | `challenge-context-cut` | Challenges an existing cut and context map: language, ownership of rules, dependency cycles, scenarios, mapping patterns. Findings with evidence and alternatives. | Before anything is built on the cut, and whenever it changes. |
@@ -41,6 +42,15 @@ the flow is made and one afterwards. The list stands once, in
 `propose-context-cut`, `challenge-context-cut` and `check-flow-data` share four rules: **propose, do not decide**; **evidence or
 silence** (every finding quotes what it rests on); **say what holds**; and
 **change nothing** in the model: notes and comments only.
+
+## Where to start
+
+For large software we suggest the full way: Big Picture, requirements, cut into contexts, flows,
+approval by people, code. It is a suggestion. A small application may not need a
+Big Picture. You can start with requirements, or directly with a flow (Event Modeling), and
+nothing will report the steps before as missing. Two things stay the same on every
+way: people approve the scenarios before they are built, and the state is in DDD Studio, not in a
+file of the project. `/ddd-studio:find-next-step` helps to choose, and later says what comes next.
 
 ## Install
 
@@ -100,6 +110,7 @@ with a name and a date.
 
 ```markdown
 - Sources: `requirements/brief.md`, decisions in `requirements/clarifications.md`
+- Way: we start with requirements. No Big Picture, decided by the team on 2027-01-11.
 - Reports from challenge-context-cut go to `docs/reviews/<label>-context-cut.md`
 ```
 
@@ -157,6 +168,10 @@ out twice, and found it. The other modelled a requirement over two contexts and 
 expensive questions, but also turned two glossary definitions into rules. What went wrong was corrected
 afterwards, and not tested again. A large requirement and the conversation about the
 proposal are not tested.
+
+`find-next-step` was walked through by its author, by hand, on five existing workspaces: only a
+board, a flow without requirements, open questions before approval, a changed model, and a path that is
+built. No fresh agent has used it yet, and the start in an empty workspace is not tried.
 
 `challenge-context-cut` comes from the
 [library-example](https://github.com/fwegener83/library-example) tutorial,

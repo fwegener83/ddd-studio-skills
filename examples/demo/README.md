@@ -70,6 +70,12 @@ zu sehen.
 | Ingenieurin prüft offene Schadmeldungen | SM-2211 steht noch auf „offen“, obwohl sie erledigt ist |
 | Technische Freigabe erteilt | 1 offene Fristarbeit, die Invariante verlangt 0 |
 
+Nicht eingebaut, aber seit Version 0.5.0 zu Recht ein Befund („Was fehlt“): Die
+Ingenieurin nennt beim Freigeben die Zahl der offenen Fristarbeiten, aber keine Ansicht
+zeigt sie ihr. Eine Schadmeldung lässt sich erledigen, ohne dass die Arbeit abgeschlossen ist.
+Keine Regel sagt, was eine zweite Freigabe desselben Triebzugs bedeutet. Die Testläufe
+unten sind älter und enthalten diese Befunde nicht.
+
 ## Testläufe (09.11.2026)
 
 Je ein frischer Agent ohne diese Datei, mit Veröffentlichen:

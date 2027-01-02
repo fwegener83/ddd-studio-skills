@@ -11,7 +11,8 @@ people.
 | `derive-requirements` | Reads a Big Picture and proposes first requirements, one per user goal, each traced to cards, with open questions instead of guesses. Writes them to Studio after a yes. | A Big Picture exists, requirements do not. |
 | `propose-context-cut` | Reads a Big Picture Event Storming board and proposes two or three alternative cuts into bounded contexts, each boundary backed by heuristics and the cards they rest on. | A Big Picture exists, the cut does not. |
 | `challenge-context-cut` | Challenges an existing cut and context map: language, ownership of rules, dependency cycles, scenarios, mapping patterns. Findings with evidence and alternatives. | Before anything is built on the cut, and whenever it changes. |
-| `check-flow-data` | Reads a flow as a story and checks that its example data can all be true together: identities, times, quantities, invariants, policy conditions, read-model rows. | Before slices become test scenarios, or whenever a flow's examples change. |
+| `model-requirement` | Turns one requirement scenario at a time into aggregates, commands, read models and a flow with data. Asks for each command when it is refused, what happens the second time, what must have happened before, and where the person sees the result. What has no answer becomes a question. Writes after a yes. Also works decided feedback into an existing flow. | Requirements and contexts exist, the flow does not, or feedback on it is decided. |
+| `check-flow-data` | Reads a flow as a story and checks that its example data can all be true together: identities, times, quantities, invariants, policy conditions, read-model rows. Also asks what is missing, for example what happens if a payment is sent twice. | Before slices become test scenarios, or whenever a flow's examples change. |
 | `setup-implementation` | Agrees once per repository how it is built from Studio, and writes that into the project's `CLAUDE.md`: which workspace, only what people approved, where questions and findings go, when a slice counts as implemented. | Before the first slice is built, or when agents build slices nobody approved. |
 | `implement-vertical-slice` | Takes one Vertical Slice from Studio to tested code: fetch, check, look for answers and ask what is open before building, turn every scenario into a test, build, compare, mark as implemented, and play the whole path after the last slice of a flow. Stops if people have not approved the scenarios. For every technology. | A slice is ready and its scenarios are approved. |
 | `clear-agent-notes` | Removes the notes that the skills about requirements, cut and flow published, and only those. | Before a demo or a fresh run. |
@@ -34,7 +35,11 @@ note as **proposals** that people vote on with 👍/👎. The agent never
 votes and never resolves a note: people decide. Ask for "report only" to
 get the findings in the conversation without writing anything.
 
-These three share four rules: **propose, do not decide**; **evidence or
+`model-requirement` and `check-flow-data` ask the same questions about what is missing, one while
+the flow is made and one afterwards. The list stands once, in
+`plugins/ddd-studio/shared/what-is-missing.md`.
+
+`propose-context-cut`, `challenge-context-cut` and `check-flow-data` share four rules: **propose, do not decide**; **evidence or
 silence** (every finding quotes what it rests on); **say what holds**; and
 **change nothing** in the model: notes and comments only.
 
@@ -155,6 +160,14 @@ three questions were left. The lookup of notes was simplified after that run and
 tried again by an agent.
 `derive-requirements` was tried on the small
 demo board, up to the proposal.
+
+`model-requirement` and the questions about what is missing come from a trial run with agents in
+every role, in which domain experts found gaps that no check had reported. They were tried
+by two fresh agents on small made-up cases. One checked a flow in which an approved deposit could be paid
+out twice, and found it. The other modelled a requirement over two contexts and asked the
+expensive questions, but also turned two glossary definitions into rules. What went wrong was corrected
+afterwards, and not tested again. A large requirement and the conversation about the
+proposal are not tested.
 
 `find-next-step` was walked through by its author, by hand, on five existing workspaces: only a
 board, a flow without requirements, open questions before approval, a changed model, and a path that is
